@@ -173,18 +173,19 @@
             const badge=this.$('version');if(!badge)return;
             const base=badge.dataset.versionLabel||(badge.dataset.versionLabel=badge.textContent.trim());
             const labels=this.config.updateLabels||{};const notice=this.$('update-notice'),message=this.$('update-message');
-            badge.className='rw-version rw-version-checking';badge.title=labels.checking||'';badge.setAttribute('aria-label',base+' · '+badge.title);notice.hidden=true;
+            badge.className='rw-version rw-version-checking';badge.title=[labels.checking,labels.open].filter(Boolean).join(' · ');badge.setAttribute('aria-label',base+' · '+badge.title);notice.hidden=true;
             let result;const controller=new AbortController();const timer=global.setTimeout(()=>controller.abort(),15000);
             try{result=await this.api('updatestatus',{},null,controller.signal);if(!['current','update','error'].includes(result?.state)||result.installed!==this.config.installedVersion)throw new Error('Invalid update status');if(result.state==='update'&&!/^\d+\.\d+\.\d+$/.test(result.latest))throw new Error('Invalid release version');}
             catch{result={state:'error'};}
             finally{global.clearTimeout(timer);}
             badge.className='rw-version rw-version-'+result.state;
             const format=(text)=>String(text||'').replace('{0}',result.latest||'');
-            badge.title=result.state==='current'?labels.current:result.state==='update'?format(labels.available):labels.error;
-            badge.textContent=base+(result.state==='current'?'':' · '+badge.title);badge.setAttribute('aria-label',base+' · '+badge.title);
+            const statusLabel=result.state==='current'?labels.current:result.state==='update'?format(labels.available):labels.error;
+            badge.title=[statusLabel,labels.open].filter(Boolean).join(' · ');
+            badge.textContent=base+(result.state==='current'?'':' · '+statusLabel);badge.setAttribute('aria-label',base+' · '+badge.title);
             notice.className='rw-update-notice rw-update-'+result.state;
-            message.textContent=result.state==='error'?labels.errorMessage:result.state==='update'?format(labels.updateMessage):'';
-            notice.hidden=result.state==='current';
+            message.textContent=result.state==='error'?labels.errorMessage:'';
+            notice.hidden=result.state!=='error';
         }
         async changeLanguage(){
             if(this.busy)return;
