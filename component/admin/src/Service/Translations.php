@@ -634,5 +634,9 @@ final class Translations { public const EN = [
 'Отметьте строки для пакетного действия'=>'Select rows for a bulk action',
 'Создать для всех нерешённых в поле ({0})'=>'Create for all unresolved in this field ({0})',
 'Будет создано вариантов: {0}.'=>'Options to be created: {0}.',
-'Здесь пусто. Переключите фильтр или поиск.'=>'Nothing here. Change the filter or search.'
+'Здесь пусто. Переключите фильтр или поиск.'=>'Nothing here. Change the filter or search.',
+'Загрузка файла…'=>'Uploading file…',
+'Файл передан. Ожидаем обработки сервером…'=>'File transferred. Waiting for server processing…',
+'Подготавливаем загруженный файл…'=>'Preparing the uploaded file…',
+'Не удалось загрузить файл. Проверьте соединение и повторите попытку.'=>'Could not upload the file. Check your connection and try again.'
 ]; }

@@ -70,13 +70,62 @@
             values={filter:this.resultFilter||'all',...values};const body=new FormData();body.append(this.config.token,'1');body.append('op',op);
             for(const [key,value] of Object.entries(values))body.append(key,typeof value==='object'?JSON.stringify(value):String(value??''));
             if(file)body.append('file',file);
-            const response=await this.fetcher(this.config.url,{method:'POST',credentials:'same-origin',headers:{Accept:'application/json'},body,signal});
+            const response=file&&typeof global.XMLHttpRequest==='function'?await this.uploadRequest(body,signal):await this.fetcher(this.config.url,{method:'POST',credentials:'same-origin',headers:{Accept:'application/json'},body,signal});
             let json;try{json=await response.json();}catch{throw new Error(translateUI("Сервер вернул не JSON. Проверьте сессию, WAF и журнал PHP."));}
             if(!response.ok||!json.success)throw new Error(json.message||`HTTP ${response.status}`);
             return json.data;
         }
+        uploadRequest(body,signal){
+            return new Promise((resolve,reject)=>{
+                const xhr=new global.XMLHttpRequest();let settled=false;
+                const update=(loaded=0,total=0,waiting=false)=>{if(settled)return;this.uploadProgress={loaded,total,waiting};this.renderFlow();};
+                const finish=(error)=>{
+                    if(settled)return;settled=true;signal?.removeEventListener('abort',abort);this.uploadProgress=null;
+                    if(error)reject(error);else resolve({ok:xhr.status>=200&&xhr.status<300,json:async()=>JSON.parse(xhr.responseText)});
+                };
+                const abort=()=>xhr.abort();
+                xhr.upload.onprogress=event=>update(event.loaded,event.lengthComputable?event.total:0,false);
+                xhr.upload.onload=()=>update(this.uploadProgress?.loaded||0,this.uploadProgress?.total||0,true);
+                xhr.onload=()=>finish();
+                xhr.onerror=()=>finish(new Error(translateUI('Не удалось загрузить файл. Проверьте соединение и повторите попытку.')));
+                xhr.onabort=()=>finish(new DOMException('Request aborted','AbortError'));
+                try{
+                    xhr.open('POST',this.config.url,true);xhr.withCredentials=true;xhr.setRequestHeader('Accept','application/json');
+                    if(signal?.aborted){finish(new DOMException('Request aborted','AbortError'));return;}
+                    signal?.addEventListener('abort',abort,{once:true});update();xhr.send(body);
+                }catch(error){finish(error);}
+            });
+        }
+        operationProgress(){
+            const fraction=(done,total)=>{done=Number(done);total=Number(total);return Number.isFinite(done)&&Number.isFinite(total)&&total>0?Math.max(0,Math.min(100,done/total*100)):null;};
+            if(this.uploadProgress)return {percent:this.uploadProgress.waiting?null:fraction(this.uploadProgress.loaded,this.uploadProgress.total),phase:this.uploadProgress.waiting?'waiting':'upload'};
+            if(this.operationFailed||(!this.busy&&(this.dirty||this.pendingFile)))return {percent:null,phase:'idle'};
+            const job=this.job,status=job?.status;if(!job)return {percent:null,phase:'idle'};
+            // Do not reuse completed counters from an earlier phase or a previous job.
+            const matching=!this.busy||['validate','import','jobaction'].includes(this.operation)||(['upload','prepare','open','refresh'].includes(this.operation)&&['uploaded','preparing','validating'].includes(status));
+            if(!matching)return {percent:null,phase:'pending'};
+            if(['publishing','rolling_back'].includes(status))return {percent:fraction(Number(job.job_action?.done||0)+Number(job.job_action?.errors||0),job.job_action?.total),phase:'jobaction'};
+            if(['uploaded','preparing'].includes(status))return {percent:null,phase:'prepare'};
+            if(status==='validating')return {percent:fraction(job.validated_count,job.total),phase:'validate'};
+            if(status==='importing')return {percent:job.run_progress?fraction(job.run_progress.done,job.run_progress.total):null,phase:'import'};
+            if(!this.busy&&['validated','finished','finished_errors'].includes(status))return {percent:100,phase:'complete'};
+            return {percent:null,phase:'pending'};
+        }
+        renderOperationProgress(message,running){
+            const state=this.operationProgress(),node=this.$('next-step'),track=this.$('operation-progress'),fill=this.$('operation-fill');
+            const known=state.percent!==null,percent=known?Math.floor(state.percent):null;
+            if(state.phase==='upload')message=translateUI('Загрузка файла…');
+            else if(state.phase==='waiting')message=translateUI('Файл передан. Ожидаем обработки сервером…');
+            else if(state.phase==='prepare'&&this.operation==='upload')message=translateUI('Подготавливаем загруженный файл…');
+            node.dataset.busy=String(running);node.dataset.indeterminate=String(running&&!known);node.setAttribute('aria-busy',String(running));
+            const label=this.$('next-step-label');if(label.textContent!==message)label.textContent=message;this.$('next-step-percent').textContent=known?percent+'%':'';
+            track.hidden=!running&&!known;track.setAttribute('aria-valuetext',known?percent+'%':message);
+            if(known)track.setAttribute('aria-valuenow',String(percent));else track.removeAttribute('aria-valuenow');
+            fill.style.width=known?state.percent+'%':'';
+            const detail=this.$('progress');if(detail)detail.dataset.busy=String(running);
+        }
         notify(message,error=false){this.$('message').hidden=error||!message;this.$('error').hidden=!error||!message;this.$(error?'error':'message').textContent=message;}
-        async task(fn,operation=''){if(this.busy)return;this.operation=operation;this.busy=true;this.stop=false;this.notify('');this.renderButtons();try{await fn();}catch(e){this.notify(e.message+translateUI(" При обрыве запроса обновите статус перед продолжением."),true);}finally{this.operation='';this.busy=false;this.renderButtons();}}
+        async task(fn,operation=''){if(this.busy)return;this.operation=operation;this.busy=true;this.stop=false;this.operationFailed=false;this.uploadProgress=null;this.notify('');this.renderButtons();try{await fn();}catch(e){this.operationFailed=true;this.notify(e.message+translateUI(" При обрыве запроса обновите статус перед продолжением."),true);}finally{this.uploadProgress=null;this.operation='';this.busy=false;this.renderButtons();}}
         async init(){
             this.$('ui-language').value=this.config.languagePreference||'auto';this.$('ui-language').addEventListener('change',()=>this.changeLanguage());
             for(const container of [this.$('counts'),this.$('secondary-counts')])container.addEventListener('click',e=>{const tile=e.target.closest('button[data-result-filter]');if(tile&&!tile.disabled)this.showResults(tile.dataset.resultFilter);});
@@ -707,7 +756,7 @@
             for(const id of ['upload','prepare','save','validate','import','import-create','import-update','retry','option-check','resume-job-action','publish-job'])this.$(id).classList.toggle('rw-primary',id===action);
             this.$('option-check').classList.toggle('rw-check-next',action==='option-check'&&!this.busy&&!this.$('option-check').disabled);
             this.$('tab-mapping').classList.toggle('rw-tab-next',action==='save'&&this.activeTab==='file');
-            this.$('next-step').textContent=message;
+            this.renderOperationProgress(message,running);
             const tab=this.activeTab||'file';
             const slot=this.$(tab+'-actions'),toolbar=this.$('operation-actions');
             this.$('transfer-panel').hidden=tab!=='run'||!this.job?.transfer_available;
