@@ -1,0 +1,53 @@
+name: ListingBridge checks
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: listingbridge-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    name: Validate and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, zip, simplexml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: PHP syntax
+        run: find component tests-component tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Importer regression tests
+        run: php tests-component/cli.php component/admin
+      - name: Registry and API tests
+        run: |
+          php tests/registry.test.php
+          php tests/controller.test.php
+          php tests/update-status.test.php
+          php tests/update-api.test.php
+      - name: JavaScript syntax and regression tests
+        run: |
+          node --check component/media/js/dashboard.js
+          node --check tests-component/media/js/tests.js
+          node tests/dashboard.test.cjs component/media/js/dashboard.js
+          node tests/update-badge.test.cjs component/media/js/dashboard.js
+          node tests/progress.test.cjs component/media/js/dashboard.js
+      - name: Build installer packages and update feeds
+        run: python tools/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: listingbridge-checked-packages
+          path: dist/*

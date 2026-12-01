@@ -1,11 +1,11 @@
-ListingBridge 1.0.4
+ListingBridge 1.0.5
 CSV & XLSX Import for JReviews
 
 INSTALLATION
-1. Install listingbridge-1.0.4.zip through the Joomla extension installer.
+1. Install listingbridge-1.0.5.zip through the Joomla extension installer.
    Install it over an existing com_rateworkimport installation; do not uninstall first.
    The extension identity, namespace, database tables, jobs and profiles are retained.
-2. Optionally install listingbridgetests-1.0.4.zip as a separate administrator component.
+2. Optionally install listingbridgetests-1.0.5.zip as a separate administrator component.
    It can be installed over an older ListingBridge Tests version.
 3. Open Components > ListingBridge Tests and click Run all.
    Super User access is required. Test requests use POST and CSRF protection.
@@ -25,12 +25,18 @@ Repository:
 https://github.com/TommiLin/ListingBridge-CSV-XLSX-Import-for-JReviews
 
 Copy the source bundle contents into the repository root, including .github/workflows.
-Create and push tag v1.0.4. The workflow runs checks, builds the packages and publishes
-both installer ZIPs, both update XML feeds and both SHA-256 files as release assets.
-A manual workflow run validates and builds artifacts without publishing a release.
+For publishing through the GitHub website, open Actions > Validate and release
+ListingBridge > Run workflow. Select the default branch and enable "Publish a GitHub
+release and create its version tag". Click Run workflow to validate, build and publish.
+The workflow reads version 1.0.5 from the manifest and creates tag v1.0.5 automatically.
+Leave the checkbox disabled to validate and build without publishing a release.
 
-For a manual release, extract ListingBridge-1.0.4-Release-assets.zip and upload each
-of its six files separately to the GitHub release tagged v1.0.4. Uploading only the
+Alternatively, create and push tag v1.0.5 with Git. The tag workflow runs the same checks
+and publishes both installer ZIPs, both update XML feeds and both SHA-256 files.
+A repeated run uploads the six assets to an existing release of the same version.
+
+For a manual release, extract ListingBridge-1.0.5-Release-assets.zip and upload each
+of its six files separately to the GitHub release tagged v1.0.5. Uploading only the
 outer bundle does not make the individual update-feed URLs available.
 
 Importer update feed:
@@ -70,6 +76,7 @@ php tests/update-status.test.php
 php tests/update-api.test.php
 node tests/dashboard.test.cjs component/media/js/dashboard.js
 node tests/update-badge.test.cjs component/media/js/dashboard.js
+node tests/progress.test.cjs component/media/js/dashboard.js
 
 For a future combined release, update both manifest versions, PHP version constants,
 asset cache versions, displayed versions and RELEASE_NOTES.md. The tag must match the
@@ -88,3 +95,35 @@ The source checks and browser fixtures are not a full JReviews database integrat
 suite. Live Joomla installation, production imports, rollback and installation from
 a published GitHub release require validation on a separate Joomla/JReviews test site.
 Browser UI checks use fixture API responses; Joomla template styles may affect appearance.
+
+OPERATION AND UPLOAD PROGRESS
+The main green status strip now doubles as a progress bar. While an operation is
+active it becomes lighter, with a soft green halo, a gentle pulse and a moving shine.
+Validation, import and job actions use server counters when a total is known.
+File uploads use native XMLHttpRequest upload events, including multipart transfer.
+After transfer finishes, the bar switches to an indeterminate server-processing
+phase. Unknown totals use animation without invented percentages. Paused operations
+retain their known percentage without animation. Completed phases stop animating.
+Previous job counters are not reused for a new upload or an invalidated mapping.
+The browser reduced-motion preference disables animation while preserving status.
+
+1.0.5: The moving highlight is lighter than the green fill in both themes and is
+clipped to the current filled segment. It cannot extend beyond the progress boundary.
+
+UPLOADING AN UPDATE THROUGH A PULL REQUEST
+1. Extract the source bundle, open the repository Code tab and choose Add file > Upload files.
+2. Upload the extracted contents, including .github/workflows. Do not upload only the ZIP.
+3. Choose Create a new branch for this commit and start a pull request.
+   For this update, use branch update-1.0.5 and pull request title ListingBridge 1.0.5.
+4. Create the pull request targeting the default branch (usually main).
+5. ListingBridge checks runs PHP/JavaScript checks, regression tests and the build on GitHub.
+   Wait for Validate and build to pass, then merge the pull request.
+6. After merging, publish version 1.0.5 using the release workflow or tag v1.0.5.
+   Pull request validation builds artifacts but does not publish a release.
+
+To block merges when checks fail, configure a branch protection rule or ruleset for
+the default branch and require the Validate and build status check. The check becomes
+selectable after its first run. To merge automatically after required checks pass,
+enable Allow auto-merge in repository settings, then Enable auto-merge on the pull request.
+These repository settings are not changed by uploading this source bundle.
+The automated suite does not replace live Joomla/JReviews database integration testing.
