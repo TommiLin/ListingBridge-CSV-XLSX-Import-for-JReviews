@@ -1,5 +1,5 @@
 {
-  "version": "1.0.5",
+  "version": "1.0.6",
   "importer_regression_tests": [
     {
       "name": "Installed importer",
@@ -76,7 +76,7 @@
       "status": "PASS",
       "message": "OK",
       "id": "lb_7f00143239788023",
-      "duration": 3
+      "duration": 14
     },
     {
       "name": "CSV invalid UTF-8 rejected",
@@ -167,7 +167,7 @@
       "status": "PASS",
       "message": "OK",
       "id": "lb_27394b358bafee09",
-      "duration": 19
+      "duration": 20
     },
     {
       "name": "Private path rejects traversal",
@@ -195,18 +195,13 @@
       "status": "PASS",
       "message": "OK",
       "id": "lb_bea21006855e8cb8",
-      "duration": 13
+      "duration": 2
     }
   ],
-  "existing_repository_regressions": "PASS: result tiles and navigation, update badges, 15 update-service cases and update API cache/access fixtures",
-  "progress_regressions": "PASS: validation/import/job-action counters, unknown totals, stale counters, changed mappings, pause/completion, ARIA, upload events, waiting phase, server/network/JSON failures, CSRF payload and abort",
-  "browser": "PASS: actual importer template, light green halo/pulse/shine, pause, reduced motion, real throttled 512 KiB multipart upload to a local fixture server, waiting for server processing, narrow viewport and dark mode",
-  "languages": "PASS: English-only test component, repository tooling and documentation; code comments audited; six importer locale files unchanged",
-  "syntax": "PASS: PHP files and JavaScript syntax",
-  "live_joomla_and_production_github": "Not executed locally",
-  "functional_regressions_validated_on": "1.0.6",
-  "pull_request_workflow": "Added .github/workflows/checks.yml for pull requests, main/master pushes and manual runs. The PHP registry executes all 28 tests independently; API, update and JavaScript suites passed locally. The workflow itself has not yet been run on GitHub.",
-  "release_baseline": "Published GitHub version 1.0.4, as confirmed by the user",
-  "version_alignment": "Current source, both installer manifests, asset cache versions, runtime version constants and release feeds aligned to 1.0.5.",
-  "visual_patch_validation": "PASS: CSS highlight and clipping checked in Chrome at 0%, 1%, 42% and 99% in both themes. Pixel comparisons show no changes beyond the filled segment and no darkening within it. Functional tests were not repeated for this styling-only patch."
+  "native_link_unit": "PASS: native installer route; correct component lookup; exact extension ID; pagination/filter reset; no broad fallback",
+  "official_joomla_query_fixtures": "PASS: actual Joomla 5.4.1 and 6.0.0 UpdateModel query returns only the importer, excluding ListingBridge Tests and other extensions; missing ID returns an empty list",
+  "browser": "PASS: real template anchor, precise native updater query parameters, no update-available notice, GitHub fallback only on error, translated tooltip, keyboard navigation, mobile width and no JS errors (fixture API and destination)",
+  "existing_repository_checks": "PASS: 15 update status cases, update API cache and access controls, badge states and timeout, result metrics/navigation, progress and upload transport",
+  "syntax": "PASS: PHP files and modified JavaScript",
+  "live_joomla_and_published_update_installation": "Not executed locally"
 }

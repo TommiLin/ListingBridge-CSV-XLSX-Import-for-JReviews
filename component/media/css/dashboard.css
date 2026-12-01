@@ -242,3 +242,8 @@ html[data-color-scheme="dark"] .rw-import,html:not([data-color-scheme])[data-bs-
 .rw-import .rw-next-step[data-busy=true]{animation:rw-progress-glow 2.4s ease-in-out infinite}
 @keyframes rw-progress-glow{0%,100%{box-shadow:0 0 9px 1px var(--rw-accent-border)}50%{box-shadow:0 0 15px 2px var(--rw-accent-border)}}
 @media(prefers-reduced-motion:reduce){.rw-import .rw-next-step[data-busy=true]{animation:none}}
+
+/* The version badge opens the native Joomla updater for this extension only. */
+.rw-import a.rw-version{display:inline-block;text-decoration:none;-webkit-text-fill-color:currentColor;cursor:pointer}
+.rw-import a.rw-version:hover{filter:brightness(1.06);box-shadow:0 0 8px 1px var(--rw-accent-border)}
+.rw-import a.rw-version:focus-visible{outline:2px solid var(--rw-focus);outline-offset:3px}
