@@ -1,0 +1,212 @@
+{
+  "version": "1.0.4",
+  "importer_regression_tests": [
+    {
+      "name": "Installed importer",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_888248a967313764",
+      "duration": 0
+    },
+    {
+      "name": "CSV mapping ignores empty values",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_ce57c6a82e02ff95",
+      "duration": 0
+    },
+    {
+      "name": "CSV explicit clear",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_5ed91a016fd4f7ef",
+      "duration": 0
+    },
+    {
+      "name": "CSV column mismatch rejected",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_25dc540f227444b2",
+      "duration": 0
+    },
+    {
+      "name": "CSV formula export: =1+1",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_89b8ec4870c218e6",
+      "duration": 0
+    },
+    {
+      "name": "CSV formula export: +cmd",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_9b7eb506efa95c6d",
+      "duration": 0
+    },
+    {
+      "name": "CSV formula export: @SUM(A1)",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_9d9b25194615167a",
+      "duration": 0
+    },
+    {
+      "name": "CSV formula export: -cmd",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_908b7da01a0bd348",
+      "duration": 0
+    },
+    {
+      "name": "CSV formula export:   =1",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_6c351f5166ad5379",
+      "duration": 0
+    },
+    {
+      "name": "CSV negative number retained",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_cca93939fd4db2dd",
+      "duration": 0
+    },
+    {
+      "name": "CSV BOM, quotes, multiline and delimiter",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_7f00143239788023",
+      "duration": 3
+    },
+    {
+      "name": "CSV invalid UTF-8 rejected",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_0d61b1ae72e134ef",
+      "duration": 2
+    },
+    {
+      "name": "Mapping migration from old profile",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_ccc6e44f1aa0736e",
+      "duration": 0
+    },
+    {
+      "name": "Mapping skip fields",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_59463c0a2f8dc00e",
+      "duration": 0
+    },
+    {
+      "name": "Mapping empty values preserved only when requested",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_815b1effecff9ff6",
+      "duration": 0
+    },
+    {
+      "name": "Options JSON and escaped commas",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_e7c948380f4d113d",
+      "duration": 0
+    },
+    {
+      "name": "Options reject JSON objects",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_aacad412ce98d941",
+      "duration": 0
+    },
+    {
+      "name": "XML DTD rejected",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_0305e0d804407539",
+      "duration": 0
+    },
+    {
+      "name": "XML entity rejected",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_a9a85ad286aa99ef",
+      "duration": 0
+    },
+    {
+      "name": "XML malformed input rejected",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_5d227ee00e564cf9",
+      "duration": 0
+    },
+    {
+      "name": "XLSX inline strings and sparse cells",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_d6d6c4ccc620e751",
+      "duration": 0
+    },
+    {
+      "name": "XLSX uncached formula rejected",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_f4692045a1a8127d",
+      "duration": 0
+    },
+    {
+      "name": "XLSX Excel date and leap-year bug",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_e9a99d972b60faaf",
+      "duration": 0
+    },
+    {
+      "name": "XLSX archive, shared strings and sheet extraction",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_27394b358bafee09",
+      "duration": 15
+    },
+    {
+      "name": "Private path rejects traversal",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_05a6e3eea62c4fa9",
+      "duration": 0
+    },
+    {
+      "name": "Media stable numeric name",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_969a2cc7e8fe97aa",
+      "duration": 0
+    },
+    {
+      "name": "Result filter statuses",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_e4cd10779f4b6756",
+      "duration": 0
+    },
+    {
+      "name": "Release manifest identity and version",
+      "status": "PASS",
+      "message": "OK",
+      "id": "lb_bea21006855e8cb8",
+      "duration": 15
+    }
+  ],
+  "independent_test_execution": "PASS: all 28 stable test IDs",
+  "ajax_guards": "PASS: permissions, POST, CSRF, unknown test ID, missing importer, JSON and no-store (fixture Joomla context)",
+  "update_service": "PASS: 15 release status cases",
+  "update_api": "PASS: permissions, CSRF, POST, cache lifetimes and version invalidation",
+  "javascript": "PASS: metric buttons, result navigation, update badges, errors, recovery, pending state and timeout",
+  "english_language_audit": "PASS: test component, repository tests, tooling, README and release notes contain no Cyrillic text; PHP comments and docblocks and JS/CSS/XML/SQL comments audited",
+  "importer_locales": "PASS: all six locale files are byte-identical to the 1.0.3 installer",
+  "english_ui_and_reports": "PASS: real PHP view/options rendered in English; copied report is English; importer diagnostic translation explicitly uses en-GB",
+  "browser": "PASS: all/selected execution, progress, stop, stop-on-failure, select-failed, narrow viewport and keyboard details; API responses are fixtures",
+  "syntax": "PASS: all PHP files and both JavaScript entry points",
+  "live_joomla_and_production_github": "Not executed locally"
+}
