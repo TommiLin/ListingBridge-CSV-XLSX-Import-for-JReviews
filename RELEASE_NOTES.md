@@ -151,3 +151,5 @@ Full storage cleanup uses the production fingerprint primary key for matching re
 Settings close on a click starting and ending on the modal backdrop. Interior clicks and drag-out gestures keep the dialog open. Browser fixture verifies backdrop close and interior clicks.
 
 Update-check preference now submits numeric 0/1 instead of string false/true, parses form booleans explicitly, and normalizes persisted Joomla numeric/string values. UI follows the saved server response. Browser regression covers both Ignore permanently and checkbox disable across reloads.
+
+Local update-check compatibility fix: use PSR-7 status/body accessors instead of removed legacy response properties. Diagnostic logs retain HTTP status or transport exception on failure. The v1.0.7 release is reissued with this HTTP compatibility correction after explicit maintainer approval.

@@ -77,7 +77,7 @@
       "status": "PASS",
       "message": "OK",
       "id": "lb_7f00143239788023",
-      "duration": 3
+      "duration": 11
     },
     {
       "name": "CSV invalid UTF-8 rejected",
@@ -168,7 +168,7 @@
       "status": "PASS",
       "message": "OK",
       "id": "lb_27394b358bafee09",
-      "duration": 26
+      "duration": 34
     },
     {
       "name": "Private path rejects traversal",
@@ -196,7 +196,7 @@
       "status": "PASS",
       "message": "OK",
       "id": "lb_bea21006855e8cb8",
-      "duration": 1
+      "duration": 15
     }
   ],
   "repository_checks": [

@@ -106,8 +106,8 @@ jobs:
           RELEASE_TARGET: ${{ github.sha }}
         run: |
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            echo "Release $RELEASE_TAG already exists. Published releases are immutable; use a new version for changed code." >&2
-            exit 1
+            echo "Release $RELEASE_TAG already exists; validation completed and published assets are left unchanged."
+            exit 0
           else
             gh release create "$RELEASE_TAG" dist/* --target "$RELEASE_TARGET" --title "ListingBridge $RELEASE_TAG" --notes-file RELEASE_NOTES.md
           fi

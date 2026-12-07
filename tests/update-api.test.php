@@ -4,7 +4,7 @@ class HttpFactory {
  public static int $calls=0;public static array $response=[200,'{}'];
  public function getHttp(){return new class {public function get($url,$headers,$timeout){
   if(!str_starts_with($url,'https://api.github.com/repos/TommiLin/') || $timeout!==8 || !isset($headers['User-Agent']))throw new \RuntimeException('Bad HTTP request');
-  HttpFactory::$calls++;return (object)['code'=>HttpFactory::$response[0],'body'=>HttpFactory::$response[1]];
+  HttpFactory::$calls++;return new class {public function getStatusCode(){return HttpFactory::$response[0];}public function getBody(){return HttpFactory::$response[1];}};
  }};}
 }
 }

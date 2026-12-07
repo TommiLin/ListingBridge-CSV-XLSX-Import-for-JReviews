@@ -12,7 +12,7 @@ final class UpdateStatus
     {
         $this->request=$request??static function(): array {
             $response=(new HttpFactory())->getHttp()->get(self::API_URL,['Accept'=>'application/vnd.github+json','User-Agent'=>'ListingBridge/'.self::VERSION],8);
-            return [(int)$response->code,(string)$response->body];
+            return [(int)$response->getStatusCode(),(string)$response->getBody()];
         };
     }
     public function check(string $installed=self::VERSION): array
@@ -28,6 +28,6 @@ final class UpdateStatus
             foreach($release['assets']??[] as $asset)if(is_array($asset) && ($asset['name']??'')==='listingbridge-'.$latest.'.zip' && ($asset['state']??'')==='uploaded'){$ready=true;break;}
             if(!$ready)throw new \RuntimeException('Release package is not published');
             return ['state'=>version_compare($latest,$installed,'>')?'update':'current','installed'=>$installed,'latest'=>$latest];
-        }catch(\Throwable $e){return ['state'=>'error','installed'=>$installed,'latest'=>null];}
+        }catch(\Throwable $e){try{if(class_exists(DebugLog::class))DebugLog::write('update.check.failed',['http_status'=>$code??null,'error'=>$e->getMessage()]);}catch(\Throwable $ignored){}return ['state'=>'error','installed'=>$installed,'latest'=>null];}
     }
 }
