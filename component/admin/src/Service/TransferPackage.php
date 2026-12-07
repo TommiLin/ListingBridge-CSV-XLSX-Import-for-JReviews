@@ -7,17 +7,20 @@ final class TransferPackage
     private const MANIFEST_LIMIT=16*1024*1024;
     private const MANIFEST='ratework-transfer.json';
 
-    public static function write(string $destination,string $source,array $manifest): void
+    public static function write(string $destination,string $source,array $manifest,array $media=[]): void
     {
         self::requireZip();
-        $json=ImportService::json(['format_version'=>1]+$manifest);
+        $index=[];$total=0;foreach($media as $file){LocalImages::filename($file['filename']);$total+=(int)$file['bytes'];$index[]=array_intersect_key($file,array_flip(['reference','filename','sha256','bytes']));}if(count($media)>LocalImages::MAX_FILES||$total>LocalImages::MAX_TOTAL)throw new \RuntimeException('Transfer image limits exceeded.');
+        $json=ImportService::json(['format_version'=>$media?2:1]+$manifest+($media?['media'=>$index]:[]));
         if(strlen($json)>self::MANIFEST_LIMIT)throw new \RuntimeException('Transfer settings exceed 16 MiB.');
+        $free=@disk_free_space(dirname($destination));if($free!==false&&$free<filesize($source)+$total+strlen($json)+1048576)throw new \RuntimeException('Not enough free disk space to build the transfer ZIP.');
         $zip=new \ZipArchive();
         if($zip->open($destination,\ZipArchive::CREATE|\ZipArchive::EXCL)!==true){
             throw new \RuntimeException('Could not create the transfer package.');
         }
         $entry='source.'.$manifest['format'];
         $added=$zip->addFromString(self::MANIFEST,$json)&&$zip->addFile($source,$entry);
+        foreach($media as $file)$added=$zip->addFile($file['path'],'media/'.$file['filename'])&&$added;
         if(!$zip->close()||!$added)throw new \RuntimeException('Could not write the transfer package.');
     }
 
@@ -25,20 +28,20 @@ final class TransferPackage
     {
         self::requireZip();
         $size=filesize($upload);
-        if(!$size||$size>self::SOURCE_LIMIT+self::MANIFEST_LIMIT+65536){
+        if(!$size||$size>self::SOURCE_LIMIT+self::MANIFEST_LIMIT+LocalImages::MAX_TOTAL+1048576){
             throw new \RuntimeException('Transfer package exceeds the supported size.');
         }
         $zip=new \ZipArchive();
         if($zip->open($upload,\ZipArchive::CHECKCONS)!==true)throw new \RuntimeException('Could not open the transfer ZIP.');
         try{
             $info=$zip->statName(self::MANIFEST);
-            if($zip->numFiles!==2||!$info||$info['size']<1||$info['size']>self::MANIFEST_LIMIT){
+            if($zip->numFiles>LocalImages::MAX_FILES+2||!$info||$info['size']<1||$info['size']>self::MANIFEST_LIMIT){
                 throw new \RuntimeException('Invalid ListingBridge transfer ZIP.');
             }
             $json=$zip->getFromName(self::MANIFEST,self::MANIFEST_LIMIT+1);
             if($json===false||strlen($json)!==(int)$info['size'])throw new \RuntimeException('Could not read transfer settings.');
             $manifest=json_decode($json,true,64,JSON_THROW_ON_ERROR);
-            if(!is_array($manifest)||($manifest['format_version']??null)!==1
+            if(!is_array($manifest)||!in_array($manifest['format_version']??null,[1,2],true)
                 ||!in_array($manifest['format']??null,['csv','xlsx'],true)
                 ||!is_string($manifest['filename']??null)
                 ||!is_int($manifest['sheet']??null)||$manifest['sheet']<0
@@ -49,6 +52,13 @@ final class TransferPackage
                 ||!is_string($manifest['sha256']??null)||!preg_match('/^[a-f0-9]{64}$/D',$manifest['sha256'])){
                 throw new \RuntimeException('Unsupported ListingBridge transfer settings.');
             }
+            $media=($manifest['format_version']??1)===2?($manifest['media']??null):[];
+            if(!is_array($media)||!array_is_list($media)||count($media)>LocalImages::MAX_FILES||$zip->numFiles!==count($media)+2)throw new \RuntimeException('Invalid transfer media index.');
+            $expected=[self::MANIFEST,'source.'.$manifest['format']];$map=[];$total=0;
+            foreach($media as $image){if(!is_array($image)||!is_string($image['reference']??null)||$image['reference']===''||!is_string($image['filename']??null)||!is_int($image['bytes']??null)||$image['bytes']<1||$image['bytes']>ImageDownloader::MAX_BYTES||!is_string($image['sha256']??null)||!preg_match('/^[a-f0-9]{64}$/D',$image['sha256']))throw new \RuntimeException('Invalid transfer image metadata.');LocalImages::filename($image['filename']);if(isset($map[$image['reference']]))throw new \RuntimeException('Duplicate transfer image reference.');$map[$image['reference']]=$image['filename'];$expected[]='media/'.$image['filename'];$total+=$image['bytes'];}
+            if($total>LocalImages::MAX_TOTAL||count(array_unique($expected))!==count($expected))throw new \RuntimeException('Transfer image limits or names are invalid.');
+            $actual=[];for($i=0;$i<$zip->numFiles;$i++)$actual[]=$zip->getNameIndex($i);sort($actual);sort($expected);if($actual!==$expected)throw new \RuntimeException('Unexpected or duplicate transfer archive entries.');
+            if($media){$manifest['settings']['media_source']='upload';$manifest['settings']['media_upload_id']=$jobId;$manifest['settings']['media_folder']='';$manifest['settings']['media_bundle_map']=$map;}
             $entry='source.'.$manifest['format'];
             $info=$zip->statName($entry);
             if(!$info||$info['size']<1||$info['size']>self::SOURCE_LIMIT){
@@ -68,6 +78,9 @@ final class TransferPackage
                 }
             }catch(\Throwable $e){ if(isset($out)&&$out)@unlink($path);throw $e; }
             finally{ fclose($in); }
+            $created=[];
+            try{foreach($media as $image){$entry='media/'.$image['filename'];$stat=$zip->statName($entry);if(!$stat||(int)$stat['size']!==$image['bytes'])throw new \RuntimeException('Transfer image size mismatch.');$folder=LocalImages::folder('upload',$jobId,true);$destination=$folder.'/'.$image['filename'];$stream=$zip->getStream($entry);if(!$stream)throw new \RuntimeException('Could not read transfer image.');$output=fopen($destination,'xb');if(!$output){fclose($stream);throw new \RuntimeException('Could not store transfer image.');}$created[]=$destination;try{$copied=stream_copy_to_stream($stream,$output,ImageDownloader::MAX_BYTES+1);}finally{fclose($stream);fclose($output);}if($copied!==$image['bytes']||!hash_equals($image['sha256'],hash_file('sha256',$destination)))throw new \RuntimeException('Transfer image checksum mismatch.');@chmod($destination,0600);}}
+            catch(\Throwable $error){foreach($created as $file)if(is_file($file)&&!is_link($file))unlink($file);if(is_file($path))unlink($path);throw $error;}
             $manifest['settings']=$settings;
             return $manifest;
         }finally{ $zip->close(); }

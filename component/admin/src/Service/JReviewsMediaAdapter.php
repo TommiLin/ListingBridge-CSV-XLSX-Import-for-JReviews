@@ -6,6 +6,11 @@ use Joomla\CMS\Factory;
 /** Uses the installed JReviews 5.2+ upload pipeline, including storage and aggregates. */
 class JReviewsMediaAdapter
 {
+    public function exportOriginal(int $mediaId,int $listingId,ImageDownloader $decoder):?array
+    {
+        $this->boot();$media=\JReviews\App\Models\Media::query()->withoutGlobalScopes()->where('media_id',$mediaId)->where('listing_id',$listingId)->where('extension','com_content')->first();if(!$media)return null;
+        $disk=function_exists('jr_disk')?\jr_disk($media->mediaTypeForStorage()):\FWDStorage::disk('jreviews:photo');$stream=$disk->readStream($media->originalRelativePath());if(!is_resource($stream))throw new \RuntimeException('Could not read original JReviews image for transfer.');try{return $decoder->fromStream($stream);}finally{fclose($stream);}
+    }
     public function refreshAggregates(int $id): void { $this->boot();(new \JReviews\App\Models\Media)->updateListingMediaAggregates($id,'com_content'); }
     public function boot(): void
     {
@@ -206,6 +211,34 @@ class JReviewsMediaAdapter
         ]];
     }
 
+    /** Native deletion removes originals, derivatives and empty media directories. */
+    public function removeUnpublished(Database $db,array $expected): string
+    {
+        $this->boot();
+        return \FWDDB::transaction(function()use($db,$expected){
+            $media=\JReviews\App\Models\Media::query()->where('media_id',(int)$expected['media_id'])->lockForUpdate()->first();
+            if(!$media){
+                $path=$expected['original_path']??(isset($expected['rel_path'],$expected['filename'],$expected['file_extension'])?$expected['rel_path'].$expected['filename'].'.'.$expected['file_extension']:null);
+                if($path&&\FWDStorage::disk('jreviews:photo')->exists($path))throw new \RuntimeException('An original file remains without its JReviews media record: #'.$expected['media_id']);
+                return 'missing';
+            }
+            if((int)$media->listing_id!==(int)$expected['listing_id']||(string)$media->extension!=='com_content'||(int)$media->review_id!==0||(string)$media->media_type!=='photo')return 'protected';
+            if((int)$media->published!==0||(int)$media->main_media!==0||(string)$media->media_function!=='')return 'protected';
+            foreach(['filename','rel_path','file_extension'] as $key)if(isset($expected[$key])&&(string)$media->$key!==(string)$expected[$key])return 'protected';
+            if(isset($expected['metadata_hash'])&&!hash_equals($expected['metadata_hash'],hash('sha256',(string)$media->getRawOriginal('metadata'))))return 'protected';
+            if(isset($expected['marker'])){
+                $metadata=is_array($media->metadata)?$media->metadata:(json_decode((string)$media->getRawOriginal('metadata'),true)?:[]);
+                if(($metadata['ratework_import']??'')!==$expected['marker'])return 'protected';
+            }
+            if(\JReviews\App\Models\Media::query()->where('media_id','<>',$media->getKey())->where('filename',$media->filename)->where('rel_path',$media->rel_path)->where('file_extension',$media->file_extension)->exists())return 'protected';
+            $path=$media->originalRelativePath();
+            if(CleanupService::contentReferences($db,$path))return 'protected';
+            $disk=\FWDStorage::disk('jreviews:photo');
+            if(!$media->delete())throw new \RuntimeException('JReviews could not delete unpublished media #'.$expected['media_id']);
+            if($disk->exists($path))throw new \RuntimeException('JReviews media file still exists after deletion: #'.$expected['media_id']);
+            return 'removed';
+        });
+    }
     public function store(int $id,array $item,array $file): array
     {
         $this->boot();if($existing=$this->existing($id,$item))return $existing;

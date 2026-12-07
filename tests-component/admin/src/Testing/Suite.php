@@ -40,7 +40,7 @@ final class Suite
         };
         if(!$catalog && !is_file($root.'/src/Service/CsvFile.php'))return [['id'=>$selected??'installation','name'=>'Installed importer','status'=>'FAIL','message'=>'Install ListingBridge first','duration'=>0]];
         $test('Installed importer',static function()use($root){if(!is_file($root.'/src/Service/CsvFile.php'))throw new \RuntimeException('Install ListingBridge first');});
-        if(!$catalog)foreach(['CsvFile','RowPlanner','XmlFragments','XlsxFile','PrivateFiles','MediaNamer','ImportService','Translations','I18n'] as $class){$fqcn='Ratework\\Component\\Rateworkimport\\Administrator\\Service\\'.$class;if(!class_exists($fqcn))require_once $root.'/src/Service/'.$class.'.php';}
+        if(!$catalog)foreach(['StorageLocation','CsvFile','RowPlanner','XmlFragments','XlsxFile','PrivateFiles','MediaNamer','ImportService','Translations','I18n'] as $class){$fqcn='Ratework\\Component\\Rateworkimport\\Administrator\\Service\\'.$class;if(!class_exists($fqcn))require_once $root.'/src/Service/'.$class.'.php';}
         $test('CSV mapping ignores empty values',static fn()=>self::same(['title'=>'Demo'],CsvFile::map(['Demo',''],[0=>'title',1=>'introtext'],2,false)));
         $test('CSV explicit clear',static fn()=>self::same(['title'=>''],CsvFile::map(['','X'],[0=>'title'],2,true)));// blank records intentionally skipped
         $test('CSV column mismatch rejected',static fn()=>self::rejects(static fn()=>CsvFile::map(['A','B'],[0=>'title'],1,false)));

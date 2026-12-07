@@ -1,0 +1,37 @@
+ListingBridge 1.0.7 audit resolutions — 2026-12-06
+
+F01: Atomic checkpoint writes, fsync/flush and previous valid backups; readable
+Settings and explicit recovery Stop when state is damaged. Fault-injection tests.
+F02: Startup and explicit history removal reclaim archived processing/source data.
+Housekeeping runs in bounded requests and preserves live repeat dependencies.
+F03: Logs scoped by job; completing A no longer erases B. Off fully disables writes.
+F04: Sensitive-source values propagated across row plan events; nested key masking;
+SQL text/literals omitted, retaining the operation type and timing only.
+F05: One-day stale upload reservation and orphan-temp sweep; current work retained.
+F06: Published releases are immutable; existing releases cannot be overwritten.
+F07: PHP 8.1-8.5 CI matrix and portable real-template browser tests in the repository.
+Native Joomla/JReviews installation and upgrade validation remains a staging task:
+no production installation or native remote media cleanup was performed here.
+F08: Consolidated stable upload CSS; action row independent of file-name length.
+
+New Settings > Storage and cleanup: bytes/count inventory, safe cleanup, pause,
+refresh and explicit log reset. Site-wide logical DB data and approximate physical
+table allocation are shown separately. Only images/rateworkimport is inventoried;
+JReviews and external media storage are excluded and never deleted by housekeeping.
+
+Automatic cleanup preserves paused/failed tasks, explicit saved history/rollback,
+active repeat source chains and completed article deduplication keys. Progressive
+logs never auto-clear. Off resets existing diagnostic contents and stops new writes.
+
+Verification: 28 importer checks; 26 additional PHP regression scripts; 9 Node
+regression scripts; PHP syntax checks; five actual-template browser scenarios plus native PHP upload.
+Runtime matrix is configured in CI, not claimed as executed locally. Version stays
+1.0.7; generated installer/update XML checksums are verified by the packaging check.
+
+Follow-up resolutions:
+Persistent non-public storage and verified legacy migration; five-second shared lock
+wait; bundled daily Joomla cleanup task using native TaskPluginTrait and TaskModel;
+localized infrastructure error references; per-table logical DB counts/sizes; offline
+media transfer ZIP v2 with integrity checks and original-reference mapping; permanent
+GitHub status-check ignore with restore control and native Joomla updates unchanged.
+Native cron and live Joomla/JReviews installation are not claimed as executed locally.

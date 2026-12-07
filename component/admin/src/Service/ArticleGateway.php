@@ -26,7 +26,8 @@ class ArticleGateway
         if (!$current || !$custom) { throw new \RuntimeException('Материал #'.$id.' или его данные JReviews удалены после проверки. Выберите действие заново в новом задании.'); }
         if ((int)$current['catid']!==(int)$before['article']['catid'] || $current['note']!==$before['article']['note']) { throw new \RuntimeException('Категория или примечание материала изменились после проверки.'); }
         if (!empty($current['checked_out']) && (int)$current['checked_out']!==(int)Factory::getApplication()->getIdentity()->id) { throw new \RuntimeException('Материал редактируется другим пользователем.'); }
-        if (!$resume && (self::snapshot($current)!==self::snapshot($before['article']) || self::snapshot($custom)!==self::snapshot($before['custom']))) { throw new \RuntimeException('Материал изменился после проверки. Обновление остановлено; создайте новое задание для актуальных данных.'); }
+        // Protect the approved patch, not counters or unrelated fields updated by Joomla/JReviews.
+        if(!in_array((int)$current['state'],[0,1],true))throw new \RuntimeException('Материал находится в архиве или корзине. Обновление остановлено.');
         $this->checkPatch($current,$before['article'],$plan['article_changes']);
         $this->checkPatch($custom,$before['custom'],$plan['custom_explicit']);
         $data=$current;$changed=false;
@@ -81,29 +82,55 @@ class ArticleGateway
         if(($verified[$slot]??'')!==$path)throw new \RuntimeException('Joomla или плагин изменили импортируемое изображение.');
     }
     private static function same($a,$b): bool { return (string)$a===(string)$b; }
-    private static function snapshot(array $row): string { ksort($row);return hash('sha256',json_encode(array_map(static fn($v)=>$v===null?null:(string)$v,$row),JSON_THROW_ON_ERROR)); }
     public function heldArticle(array $plan,int $knownId): int
     {
         $article=$plan['article'];
+        CategoryAssets::assertValid($this->db,(int)$article['catid']);
         $matches=$this->db->rows('SELECT * FROM '.$this->db->table('content').' WHERE note='.$this->db->q($plan['marker']).' AND catid='.(int)$article['catid'].' LIMIT 2');
         if (count($matches)>1) { throw new \RuntimeException('Неоднозначный маркер восстановления; требуется ручная проверка.'); }
         if ($matches) {
             $found=$matches[0];
             if (($knownId && (int)$found['id']!==$knownId) || $found['title']!==$article['title'] || (int)$found['created_by']!==(int)$article['created_by']) { throw new \RuntimeException('Карточка изменена после прерывания импорта. Автовосстановление остановлено.'); }
+            $this->verifyOwned((int)$found['id'],$plan);
+            if(($found['publish_up']??'')==='9999-12-31 23:59:59'||empty($found['asset_id'])){
+                $held=$found;$held['state']=0;$held['publish_up']=null;$held['publish_down']=null;
+                $model=$this->model();$model->setState('article.id',(int)$found['id']);
+                $this->saveHeld($model,$held,$plan);
+                $this->ensureHeld((int)$found['id'],$plan);
+                if(!$this->db->value('SELECT item_id FROM '.$this->db->table('workflow_associations')." WHERE extension='com_content.article' AND item_id=".(int)$found['id'])&&method_exists($model,'workflowCleanupBatchMove'))$model->workflowCleanupBatchMove((int)$found['id'],(int)$found['id']);
+            }
             return (int)$found['id'];
         }
         if ($knownId) { throw new \RuntimeException('Созданный материал удалён или изменён. Автоматическое повторное создание заблокировано.'); }
         $data=$article;
         // Hold publication until the JReviews relations are complete. This is separate from requested defaults.
-        $data['id']=0; $data['state']=0; $data['publish_up']='9999-12-31 23:59:59'; $data['publish_down']=null;
+        $data['id']=0; $data['state']=0; $data['publish_up']=null; $data['publish_down']=null;
         $data+=['images'=>'{}','urls'=>'{}','attribs'=>'{}','metadata'=>'{}'];
         $model=$this->model(); $model->setState('article.id',0);
-        if (!$model->save($data)) { throw new \RuntimeException((string)$model->getError() ?: 'Joomla не сохранила материал.'); }
+        $this->saveHeld($model,$data,$plan);
         $id=(int)$model->getState('article.id');
         if (!$id) { $id=(int)$this->db->value('SELECT id FROM '.$this->db->table('content').' WHERE note='.$this->db->q($plan['marker']).' AND catid='.(int)$article['catid'].' ORDER BY id DESC LIMIT 1'); }
         if (!$id) { throw new \RuntimeException('Joomla не вернула ID материала. Повторный запуск проверит маркер восстановления.'); }
-        $this->verifyOwned($id,$plan);
+        $this->ensureHeld($id,$plan);
         return $id;
+    }
+    private function saveHeld($model,array $data,array $plan): void
+    {
+        try{if(!$model->save($data))throw new \RuntimeException((string)$model->getError()?:'Joomla не сохранила материал.');}
+        catch(\Throwable $error){
+            $rows=$this->db->rows('SELECT id,note,title,created_by FROM '.$this->db->table('content').' WHERE note='.$this->db->q($plan['marker']).' AND catid='.(int)$plan['article']['catid'].' LIMIT 2');
+            if(count($rows)===1&&$rows[0]['title']===$plan['article']['title']&&(int)$rows[0]['created_by']===(int)$plan['article']['created_by'])$this->db->update('content',['state'=>0],'id='.(int)$rows[0]['id']);
+            throw $error;
+        }
+    }
+    private function ensureHeld(int $id,array $plan): void
+    {
+        $saved=$this->verifyOwned($id,$plan);
+        if((int)$saved['state']!==0){
+            // Compensate an unexpected publication before reporting the plugin/workflow failure.
+            $this->db->update('content',['state'=>0],'id='.$id);
+            throw new \RuntimeException('Workflow или плагин опубликовал незавершённый материал. Материал снят с публикации; импорт остановлен.');
+        }
     }
     public function completeRelated(int $id,array $plan): void
     {

@@ -42,7 +42,7 @@ class MediaPlanner
 
     public static function filename(int $id,array $item): string
     {
-        return MediaNamer::baseName($item['filename_mode'],$item['url'],$item['filename_title']??'',self::key($id,$item['target'],$item['url']));
+        return MediaNamer::baseName($item['filename_mode'],$item['original_url']??$item['url'],$item['filename_title']??'',self::key($id,$item['target'],$item['url']));
     }
 
     public static function usesPolicy(array $item): bool
@@ -56,14 +56,21 @@ class MediaPlanner
     public static function stem(int $id,array $item): string
     {
         $key=self::key($id,$item['target'],$item['url']);$path='images/rateworkimport/'.$id.'/'.$key;
-        return isset($item['filename_mode'])?$path.'/'.MediaNamer::baseName($item['filename_mode'],$item['url'],$item['filename_title']??'',$key):$path;
+        return isset($item['filename_mode'])?$path.'/'.MediaNamer::baseName($item['filename_mode'],$item['original_url']??$item['url'],$item['filename_title']??'',$key):$path;
     }
     public static function importedPath(int $id,array $item,string $path): bool
     {
         $base='images/rateworkimport/'.$id.'/'.self::key($id,$item['target'],$item['url']);
         return (bool)preg_match('~^'.preg_quote($base,'~').'(?:/[^/\\\\]+)?\.(?:jpg|png|webp)$~D',$path);
     }
-    public function plan(array $data,int $id=0,string $filenameMode='keep',string $policy='default',bool $makeMain=false,string $rowMarker=''): array
+    public static function references(string $text,string $target):array
+    {
+        $text=trim($text);if($text==='')return [];
+        try{$urls=str_starts_with($text,'[')?json_decode($text,true,32,JSON_THROW_ON_ERROR):preg_split('/\R/u',$text);}catch(\JsonException $error){throw new \RuntimeException('Invalid image JSON array.');}
+        if(!is_array($urls)||!array_is_list($urls))throw new \RuntimeException('Images require a string or a JSON string array.');foreach($urls as $url)if(!is_string($url))throw new \RuntimeException('Image references must be strings.');
+        $urls=array_values(array_unique(array_filter(array_map('trim',$urls),static fn($url)=>$url!=='')));if(count($urls)>($target==='media_jr_gallery'?10:1))throw new \RuntimeException('Use one image per single-image field or up to 10 gallery images.');return $urls;
+    }
+    public function plan(array $data,int $id=0,string $filenameMode='keep',string $policy='default',bool $makeMain=false,string $rowMarker='',string $source='url',string $folder='',array $bundleMap=[]): array
     {
         $items=[];$images=[];$mainAssigned=false;
         $makeMain=$makeMain||$policy==='replace_main';
@@ -77,14 +84,11 @@ class MediaPlanner
         }
         foreach(self::TARGETS as $target) {
             $text=trim((string)($data[$target]??''));if($text==='')continue;
-            try{$urls=str_starts_with($text,'[')?json_decode($text,true,32,JSON_THROW_ON_ERROR):preg_split('/\R/u',$text);}catch(\JsonException $e){throw new \RuntimeException('Медиа: неверный JSON-массив URL.');}
-            if(!is_array($urls)||!array_is_list($urls))throw new \RuntimeException('Медиа: ожидается URL или JSON-массив URL.');
-            foreach($urls as $url)if(!is_string($url))throw new \RuntimeException('Медиа: URL должен быть строкой.');
-            $urls=array_values(array_unique(array_filter(array_map('trim',$urls),static fn($url)=>$url!=='')));
-            if(count($urls)>($target==='media_jr_gallery'?10:1))throw new \RuntimeException('Медиа: один URL для изображения, до 10 URL для галереи.');
+            $urls=self::references($text,$target);
             foreach($urls as $index=>$url) {
-                ImageDownloader::validateUrl($url);
+                $local=null;if($source==='url')ImageDownloader::validateUrl($url);else{$local=LocalImages::describe($source,$folder,$bundleMap[$url]??$url);$url='local://'.$source.'/'.rawurlencode($folder).'/'.rawurlencode($url).'?sha256='.$local['sha256'];}
                 $item=['target'=>$target,'url'=>$url,'before'=>'','filename_mode'=>$filenameMode,'filename_title'=>(string)($data['title']??'')];
+                if($local){$item['local']=$local;if(isset($bundleMap[$urls[$index]]))$item['original_url']=$urls[$index];}
                 if(str_starts_with($target,'media_joomla_')) {
                     $slot=$target==='media_joomla_intro'?'image_intro':'image_fulltext';$item['before']=(string)($images[$slot]??'');
                     if($id&&self::importedPath($id,$item,$item['before'])&&defined('JPATH_SITE')&&is_file(JPATH_SITE.'/'.$item['before']))continue;

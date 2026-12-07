@@ -1,0 +1,8 @@
+<?php
+require __DIR__.'/maintenance.test.php';
+use Ratework\Component\Rateworkimport\Administrator\Service\{StorageService,PrivateFiles};
+$db=new MaintenanceDatabase;$db->pdo->sqliteCreateFunction('OCTET_LENGTH',fn($value)=>strlen((string)$value));
+foreach(['raw_data','message'] as $column)$db->exec('ALTER TABLE rateworkimport_rows ADD '.$column.' TEXT');foreach(['fingerprint','marker'] as $column)$db->exec('ALTER TABLE rateworkimport_keys ADD '.$column.' TEXT');$db->exec('CREATE TABLE rateworkimport_profiles(id INTEGER,title TEXT,settings TEXT,headers TEXT)');
+$id=bin2hex(random_bytes(16));job($db,$id,'validated');row($db,$id,1,['sample'=>'value']);$db->insert('rateworkimport_profiles',['id'=>1,'title'=>'Profile','settings'=>'{}','headers'=>'[]']);
+$source=PrivateFiles::path($id,'csv');$temp=PrivateFiles::path($id,'strings.bin');file_put_contents($source,'1234567890');file_put_contents($temp,'12345');
+try{$storage=(new StorageService($db))->inspect();check($storage['groups']['sources']['bytes']>=10,'Source bytes inventoried');check($storage['groups']['temporary']['bytes']>=5,'Temporary bytes inventoried');check($storage['database']['jobs']['count']===1&&$storage['database']['rows']['count']===1,'Database record counts');check($storage['database']['profiles']['bytes']===11,'Logical database bytes measured');check($storage['total_bytes']===array_sum(array_column($storage['groups'],'bytes')),'Total does not double-count physical DB allocation');check($storage['database_allocated_bytes']===null,'Unsupported physical estimate has explicit null');echo "PASS: read-only storage groups, logical DB byte counts, scope and total\n";}finally{foreach([$source,$temp] as $file)if(is_file($file))unlink($file);}

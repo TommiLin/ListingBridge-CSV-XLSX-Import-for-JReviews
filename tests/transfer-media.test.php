@@ -1,0 +1,19 @@
+<?php
+require __DIR__.'/cleanup.test.php';
+use Ratework\Component\Rateworkimport\Administrator\Service\{TransferMedia,TransferPackage,PrivateFiles,ImageDownloader,MediaPlanner};
+$db=new FixtureDatabase;$db->exec("ALTER TABLE rateworkimport_rows ADD raw_data TEXT DEFAULT '[]'");$id=bin2hex(random_bytes(16));$destination=bin2hex(random_bytes(16));$broken=bin2hex(random_bytes(16));$zipId=bin2hex(random_bytes(16));$source=PrivateFiles::path($id,'csv');$image=PrivateFiles::path($id,'png');$zip=PrivateFiles::path($zipId,'zip');
+try{
+ file_put_contents($source,"title,photos\nExample,images\n");$gd=imagecreatetruecolor(2,2);imagepng($gd,$image);imagedestroy($gd);
+ $settings=['media_source'=>'url','field_mapping'=>['media_jr_gallery'=>1],'defaults'=>[]];job($db,$id,'validated');$db->update('rateworkimport_jobs',['settings'=>json_encode($settings)],'id='.$db->q($id));row($db,$id,1);$references=['https://example.invalid/a.png','https://example.invalid/b.png'];$db->update('rateworkimport_rows',['raw_data'=>json_encode(['Example',json_encode($references)])],'id=1');
+ $decoder=new class($image) extends ImageDownloader{public array $calls=[];public function __construct(private string $fixture){}public function download(string $url):array{$this->calls[]=$url;return $this->local($this->fixture,hash_file('sha256',$this->fixture));}};
+ $media=new TransferMedia($db,$decoder);$load=function()use($db,$id){$job=$db->row('SELECT * FROM rateworkimport_jobs WHERE id='.$db->q($id));foreach(['meta','settings','headers'] as $field)$job[$field]=json_decode($job[$field],true);return $job;};
+ $progress=$media->prepare($load());check(!$progress['ready']&&$progress['total']===2,'Collect all referenced images');$progress=$media->prepare($load());check($progress['done']===1&&!$progress['ready'],'One bounded image per request');$progress=$media->prepare($load());check($progress['ready']&&$decoder->calls===$references,'Resumed preparation avoids repeat downloads');
+ $files=$media->ready($load());$manifest=['filename'=>'source.csv','format'=>'csv','sheet'=>0,'headers'=>['title','photos'],'settings'=>$settings,'categories'=>[],'sha256'=>hash_file('sha256',$source)];TransferPackage::write($zip,$source,$manifest,$files);
+ $unpacked=TransferPackage::unpack($zip,$destination,fn($package)=>$package['settings']);check($unpacked['format_version']===2&&$unpacked['settings']['media_source']==='upload','New package restores offline media source');$map=$unpacked['settings']['media_bundle_map'];check(count($map)===2,'Original references mapped to included files');
+ foreach($files as $file)check(hash_file('sha256',PrivateFiles::directory().'/'.$destination.'.media/'.$file['filename'])===$file['sha256'],'Image checksum survives offline round trip');
+ $planned=(new MediaPlanner($db))->plan(['media_jr_gallery'=>json_encode($references)],0,'keep','default',false,'','upload',$destination,$map);check(count($planned)===2&&isset($planned[0]['local'])&&$planned[0]['original_url']===$references[0],'Original spreadsheet URLs resolve to packaged files without HTTP');
+ $archive=new ZipArchive;$archive->open($zip);$archive->addFromString('media/'.$files[0]['filename'],'tampered');$archive->close();try{TransferPackage::unpack($zip,$broken,fn($package)=>$package['settings']);throw new LogicException('Corrupt image accepted');}catch(RuntimeException $expected){}
+ check(!is_file(PrivateFiles::path($broken,'csv')),'Corrupt archive does not leave a registered source');
+ $changed=$load();$changed['revision']++;try{$media->ready($changed);throw new LogicException('Stale bundle accepted');}catch(RuntimeException $expected){}
+ echo "PASS: bounded offline media preparation, resume, version-2 ZIP round trip, reference mapping, image integrity, corruption rejection and stale revision guard\n";
+}finally{if(is_file($image))unlink($image);foreach([$id,$destination,$broken,$zipId] as $job){do{$report=PrivateFiles::purge($job);}while(!empty($report['pending']));}}

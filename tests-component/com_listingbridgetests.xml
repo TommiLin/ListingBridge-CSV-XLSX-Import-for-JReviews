@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <extension type="component" method="upgrade">
-<name>ListingBridge Tests</name><author>RateWork</author><version>1.0.6</version><creationDate>December 2026</creationDate><license>GNU General Public License version 3 or later</license><description>Regression tests for the installed ListingBridge importer.</description><namespace path="src">Ratework\Component\Listingbridgetests</namespace>
+<name>ListingBridge Tests</name><author>RateWork</author><version>1.0.7</version><creationDate>December 2026</creationDate><license>GNU General Public License version 3 or later</license><description>Regression tests for the installed ListingBridge importer.</description><namespace path="src">Ratework\Component\Listingbridgetests</namespace>
 <administration><menu img="class:check">ListingBridge Tests</menu><files folder="admin"><folder>services</folder><folder>src</folder><folder>tmpl</folder><filename>access.xml</filename></files></administration>
 <updateservers><server type="extension" priority="1" name="ListingBridge Tests GitHub Releases">https://github.com/TommiLin/ListingBridge-CSV-XLSX-Import-for-JReviews/releases/latest/download/listingbridgetests.xml</server></updateservers>
 <media destination="com_listingbridgetests" folder="media"><folder>css</folder><folder>js</folder></media>

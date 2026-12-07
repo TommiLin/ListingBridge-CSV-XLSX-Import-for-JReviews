@@ -1,5 +1,6 @@
 {
-  "version": "1.0.6",
+  "version": "1.0.7",
+  "date": "2026-12-06",
   "importer_regression_tests": [
     {
       "name": "Installed importer",
@@ -76,7 +77,7 @@
       "status": "PASS",
       "message": "OK",
       "id": "lb_7f00143239788023",
-      "duration": 14
+      "duration": 3
     },
     {
       "name": "CSV invalid UTF-8 rejected",
@@ -167,7 +168,7 @@
       "status": "PASS",
       "message": "OK",
       "id": "lb_27394b358bafee09",
-      "duration": 20
+      "duration": 26
     },
     {
       "name": "Private path rejects traversal",
@@ -195,13 +196,481 @@
       "status": "PASS",
       "message": "OK",
       "id": "lb_bea21006855e8cb8",
-      "duration": 2
+      "duration": 1
     }
   ],
-  "native_link_unit": "PASS: native installer route; correct component lookup; exact extension ID; pagination/filter reset; no broad fallback",
-  "official_joomla_query_fixtures": "PASS: actual Joomla 5.4.1 and 6.0.0 UpdateModel query returns only the importer, excluding ListingBridge Tests and other extensions; missing ID returns an empty list",
-  "browser": "PASS: real template anchor, precise native updater query parameters, no update-available notice, GitHub fallback only on error, translated tooltip, keyboard navigation, mobile width and no JS errors (fixture API and destination)",
-  "existing_repository_checks": "PASS: 15 update status cases, update API cache and access controls, badge states and timeout, result metrics/navigation, progress and upload transport",
-  "syntax": "PASS: PHP files and modified JavaScript",
-  "live_joomla_and_published_update_installation": "Not executed locally"
+  "repository_checks": [
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/registry.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: registry and independent execution of all 28 tests\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/controller.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: AJAX permissions, POST, CSRF, unknown ID, missing importer, JSON and no-store\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/update-status.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 15 release status cases\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/update-api.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: update API permissions, CSRF, POST, current/update/error, cache lifetimes and invalidation\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/update-link.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: native Joomla route, exact importer ID, separate test component, filter/pagination reset and fail-closed missing record\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/asset-version.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: unchanged assets stable; changed contents invalidate cache with same release, size and timestamp; safe missing-file fallback\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/media-cleanup.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: native media deletion gates with model and storage fixtures (not live JReviews)\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/update-recovery.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: mapped-field conflict protection, unrelated changes, idempotence, pause/recheck/resume and no repeated completed writes\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/staging.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 12 native-save staging, sentinel recovery, publication safety and category ACL checks (fixtures)\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/sheet-prepare.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: mapped-field conflict protection, unrelated changes, idempotence, pause/recheck/resume and no repeated completed writes\nPASS: actual multi-sheet XLSX waits for explicit selection, reads second sheet and preserves transfer sheet\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/debug-log.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: normal lifecycle, maximum details, redaction, completion clearing, progressive retention, download and reset\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/settings-api.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: update API permissions, CSRF, POST, current/update/error, cache lifetimes and invalidation\nPASS: all settings, debug export/reset and destructive purge endpoints require Super User, POST and CSRF\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/category-catalog.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: invalid ACL parents warn without disabling category metadata or field selection; native-write preflight remains enforced\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/category-assets.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 12 native-save staging, sentinel recovery, publication safety and category ACL checks (fixtures)\nPASS: shared parent 449, native-compatible existence checks, diagnostic detail, no ACL mutation and genuine missing-parent protection\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/purge.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: purge preview, confirmation, expiry, scope changes, ownership, batching, failure recovery, import barrier, stop and preserved user/category/field/profile data\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/purge-gateway.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 12 native-save staging, sentinel recovery, publication safety and category ACL checks (fixtures)\nPASS: scoped native purge lifecycle, media/review callbacks, all listing relations, exact asset cleanup and failure-before-dependencies (fixtures)\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/maintenance.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: explicit cleanup scopes, confirmation, cross-owner job removal and preserved imported content\nPASS: startup cleanup removes archived/completed debris and expired uploads; preserves recovery, explicit retention, live repeat chains, foreign ownership and unknown files; bounded and resumable\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/storage.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: explicit cleanup scopes, confirmation, cross-owner job removal and preserved imported content\nPASS: startup cleanup removes archived/completed debris and expired uploads; preserves recovery, explicit retention, live repeat chains, foreign ownership and unknown files; bounded and resumable\nPASS: read-only storage groups, logical DB byte counts, scope and total\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/website-url.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: exact Wikipedia Unicode path and dnz_72 URLs, underscore subdomains, scheme-less links, query/fragment/port, unsafe URL rejection and configured website FILTER_VALIDATE_URL consistency\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/local-images.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: local server and private uploaded sources; Unicode names; traversal/missing-file protection; GD decoder; actual Joomla media gateway copy/retry; hash-change refusal; retained and batched cleanup\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/durable-storage.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: durable storage migration, verified copies, conflict preservation, public-root refusal and bounded shared-lock waiting\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/transfer-media.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: bounded offline media preparation, resume, version-2 ZIP round trip, reference mapping, image integrity, corruption rejection and stale revision guard\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/scheduled-cleanup.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: scheduled cleanup covers all owners, bounded resumption, safe lock conflicts and controlled failure reporting\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/update-preferences.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: normal lifecycle, maximum details, redaction, completion clearing, progressive retention, download and reset\nPASS: persistent update-check preference, safe defaults, unrelated parameter preservation and restoring checks\nPASS: disabled checks survive reload with Joomla numeric/string boolean values\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/diagnostic-errors.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: friendly infrastructure errors retain reference IDs and preserve actionable input errors\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/installer-services.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: installer injects the database for plugin install/uninstall, persists private storage, installs bundled task plugin, registers daily cleanup once and preserves existing task/plugin choices (fixtures)\n"
+    },
+    {
+      "command": [
+        "tests/dashboard.test.cjs",
+        "component/media/js/dashboard.js"
+      ],
+      "exit_code": 0,
+      "output": "PASS: all 10 metric buttons, 2 secondary filters, zero counts, active state and 6 filter navigation cases\n"
+    },
+    {
+      "command": [
+        "tests/update-badge.test.cjs",
+        "component/media/js/dashboard.js"
+      ],
+      "exit_code": 0,
+      "output": "PASS: current/update/error badge; GitHub fallback only on error; native updater hint; API failure; recovery; neutral pending; timeout\n"
+    },
+    {
+      "command": [
+        "tests/progress.test.cjs",
+        "component/media/js/dashboard.js"
+      ],
+      "exit_code": 0,
+      "output": "PASS: counters, phases, stale-job protection, pause/completion, ARIA, real upload events, waiting, errors, CSRF and abort\n"
+    },
+    {
+      "command": [
+        "tests/cancel-cleanup.test.cjs",
+        "component/media/js/dashboard.js"
+      ],
+      "exit_code": 0,
+      "output": "PASS: cancellation before reservation, during upload, during preparation, cleanup retry, retention defaults and batched finish\n"
+    },
+    {
+      "command": [
+        "tests/retry.test.cjs",
+        "component/media/js/dashboard.js"
+      ],
+      "exit_code": 0,
+      "output": "PASS: recheck clears pause, selects results with runnable rows, and allows continuation to finish\n"
+    },
+    {
+      "command": [
+        "tests/sheet-choice.test.cjs",
+        "component/media/js/dashboard.js"
+      ],
+      "exit_code": 0,
+      "output": "PASS: multi-sheet upload waits; explicit second sheet is requested; single sheet auto-runs; transfer uses its saved sheet\n"
+    },
+    {
+      "command": [
+        "tests/settings.test.cjs",
+        "component/media/js/dashboard.js"
+      ],
+      "exit_code": 0,
+      "output": "PASS: own settings, debug toggle/reset, preview confirmation gates, resumable failures, completed progress and cross-user resume guard\n"
+    },
+    {
+      "command": [
+        "tests/categories.test.cjs",
+        "component/media/js/dashboard.js"
+      ],
+      "exit_code": 0,
+      "output": "PASS: ACL-warning categories stay selectable; selected fallback and mapped-category warnings are shown separately\n"
+    },
+    {
+      "command": [
+        "tests/transfer-ui.test.cjs",
+        "component/media/js/dashboard.js"
+      ],
+      "exit_code": 0,
+      "output": "PASS: transfer preparation waits for all images; pause never downloads an incomplete ZIP\n"
+    }
+  ],
+  "syntax": {
+    "php_files": 82,
+    "javascript": "dashboard.js and tests.js passed"
+  },
+  "browser": {
+    "status": "PASS",
+    "environment": "Local fixture HTTP server, actual PHP template and Chrome headless",
+    "checks": [
+      "Real throttled multipart upload and progress",
+      "Single main progress bar; filename counter and status retained",
+      "Compact primary toolbar; More actions groups status, reports, transfer and job operations; rollback separated; desktop/mobile dark theme",
+      "Cleanup panel under 190px on desktop; keyboard-accessible explanations; warning and defaults preserved",
+      "Reproduced cached old-script removeAttribute failure against new template",
+      "Current transfer preparation, settings restoration and validation succeed",
+      "Cleanup hidden before first import and during active work; server rejects validation-only cleanup",
+      "Content hash changes asset URL without changing component release version",
+      "Actual init event handlers and Cancel upload click",
+      "Own Settings modal opens separately from Joomla preferences; moved language selector saves",
+      "Logging level selector and Progressive warning, native-form log download and reset work in browser",
+      "Actual category fallback 10 and file mapping 9 remain selectable and retain values with ACL warnings",
+      "Danger zone defaults collapsed; preview alone deletes nothing; typed phrase and backup acknowledgment gate start",
+      "Destructive operation UI advances in batches; desktop and dark mobile checked",
+      "Actual multi-sheet control remains empty until choice, no prepare request before choice, second-sheet button sends explicit selection",
+      "Compact upload and worksheet steps; no duplicate Upload button or repeated instructions; Change file restores the picker",
+      "XHR abort and server cancellation request",
+      "Default final retention false/false; media cleanup false",
+      "Media deletion occurs only after explicit selection; server default is false",
+      "Wizard palette matches shared primary buttons in light and dark themes",
+      "Rollback option implies keep job; unchecking job clears rollback",
+      "Final cleanup button, confirmation and cleared UI",
+      "Partial validated import with 2 updated and 17 unresolved rows shows cleanup",
+      "Remaining-row warning and explicit stop consent",
+      "History checkbox stays off after simulated browser restoration",
+      "390px layout, dark theme, reduced motion and progress regression",
+      "Settings storage cards, byte/count totals, refresh and safe cleanup",
+      "Off option, Progressive warning and storage cleanup in actual native dialog",
+      "Fixed Upload position with short and long filenames and mobile viewport",
+      "Failed update alert close and permanent ignore; gray badge survives reload",
+      "Restore update checks in Settings; database counts expanded",
+      "Included transfer images selected as an available media source"
+    ]
+  },
+  "new_server_checks": {
+    "cleanup_and_upload_ticket_assertions": 35,
+    "native_media_protection_assertions": 15,
+    "storage": "Isolated temporary files and in-memory SQLite",
+    "jreviews": "Actual adapter exercised with fixture models/storage; no live JReviews installation"
+  },
+  "update_recovery": {
+    "status": "PASS",
+    "checks": [
+      "Unrelated article hits, version, modified date and custom counters do not block mapped updates",
+      "Mapped article and custom conflicts remain protected",
+      "Archived and trashed article guard remains",
+      "Retry preserves incomplete plans and snapshots",
+      "Pause, recheck, begin and batch completion finish without duplicate writes",
+      "Legacy staged partial plans recover; untouched errors are still replanned",
+      "Successful update messages are excluded by the actual error-filter SQL"
+    ],
+    "environment": "In-memory SQLite and native model/gateway fixtures; no live Joomla site"
+  },
+  "staging_and_sheets": {
+    "status": "PASS",
+    "native_staging_assertions": 12,
+    "checks": [
+      "New articles remain unpublished without sentinel dates",
+      "Owned legacy sentinel articles resume without duplicate creation",
+      "Native workflow recovery hook restores only missing owned association",
+      "Failed native/plugin publication is compensated",
+      "Missing category parents are distinguished from accepted shared/inherited parents before saving",
+      "Unexpected native Invalid parent ID stops after first affected row",
+      "Real XLSX selects second-sheet headers and persists selection",
+      "Transfer keeps manifest sheet; ordinary multi-sheet upload requires choice"
+    ],
+    "limits": "SQLite and native model fixtures; category asset corruption on the live site is not repaired automatically"
+  },
+  "own_settings_and_purge": {
+    "status": "PASS",
+    "category_selection": {
+      "status": "PASS",
+      "native_parent_contract": [
+        "Shared/inherited asset 449 is accepted without name restrictions",
+        "Tree bounds/ancestor checks are delegated to Joomla; no ACL mutations",
+        "Actual missing parent remains blocked and actual asset metadata is available in debug logs"
+      ],
+      "checks": [
+        "Category metadata and fields load with invalid ACL references",
+        "Warnings are separate from type/schema errors; categories stay selectable",
+        "Fallback and file-mapping category warnings are shown without disabling options",
+        "Actual native-write ACL preflight still blocks invalid parent saves"
+      ]
+    },
+    "checks": [
+      "Off available; Normal default; legacy settings and unrelated params preserved",
+      "Normal/Maximum clear only current job; Progressive retains without cap; source sensitivity propagation; SQL values omitted; Off/download/reset",
+      "All twelve settings/storage/debug/purge routes require Super User, POST and CSRF",
+      "Preview has no data mutations; confirmation, expiry, changed counts and owner checks",
+      "Actual Database write lock respects the active purge barrier",
+      "Partial failures retain progress; resume avoids repeated completed deletes; stop releases barrier",
+      "Native listing/review/media hooks plus helpful votes, discussions, claims and scoped Joomla dependencies",
+      "Media storage failure preserves the database path for retry",
+      "Users, categories, field definitions, profiles and ordinary out-of-scope articles survive"
+    ],
+    "environment": "Isolated SQLite, native-model/storage fixtures and local HTTP/browser fixtures. No live destructive cleanup was run."
+  },
+  "limitations": [
+    "No production database or site files were accessed.",
+    "No live Joomla upgrade or real JReviews storage integration was performed.",
+    "Per-job cleanup is scoped to its import; the separately confirmed Danger zone targets all reviewed Joomla/JReviews roots.",
+    "Per-job cleanup keeps minimal tombstones/keys; full Danger-zone cleanup removes import metadata after listings.",
+    "Per-job cleanup protects published/shared/rollback media; the destructive Danger zone has a separately reviewed broader scope."
+  ],
+  "audit_fixes": {
+    "status": "PASS",
+    "date": "2026-12-06",
+    "checks": [
+      "Atomic purge state and previous valid checkpoint fallback",
+      "Malformed state keeps imports blocked while Settings exposes explicit Stop",
+      "Per-job logs, Off, cross-event sensitive source propagation, no SQL literal data",
+      "Bounded housekeeping with failed/paused/saved/rollback/active-repeat preservation",
+      "Archived rows and source files reclaimed; expired tickets and old exact orphan files removed",
+      "Read-only storage byte/count inventory; logical DB data and allocated tables separated",
+      "Progressive logs protected from startup cleanup",
+      "Portable actual-template browser suite included in repository",
+      "Immutable existing-release policy; PHP 8.1 through 8.5 CI matrix configured"
+    ],
+    "limits": [
+      "Native Joomla/JReviews integration and live upgrade not performed",
+      "CI runtime matrix configured; only locally available PHP executed",
+      "Managed image inventory excludes native JReviews and external storage"
+    ]
+  },
+  "website_validation": {
+    "status": "PASS",
+    "checks": [
+      "Underscore subdomains dnz_149.dnepredu.com and dnz_72.klasna.com accepted",
+      "Exact Ukrainian Wikipedia Unicode path accepted without changing stored link",
+      "Configured website FILTER_VALIDATE_URL uses the same policy",
+      "Unsafe schemes, credentials, controls and malformed ports remain rejected",
+      "Media URL and SSRF checks unchanged"
+    ],
+    "limits": "No live site import or DNS reachability verification; all three reported URL values now have explicit regression coverage"
+  },
+  "local_images": {
+    "status": "PASS",
+    "checks": [
+      "Site-relative server folders and private uploaded collections",
+      "Unicode exact filenames, path traversal and missing-file checks",
+      "Actual GD decoding and Joomla image gateway copy/retry with fixtures",
+      "Hash-change preflight refusal and content-based image identity",
+      "Private originals retained for history/repeat sources; bounded 200-file cleanup",
+      "Actual browser directory selection, duplicate rejection and multipart image posts",
+      "Native PHP HTTP upload service exercised with real is_uploaded_file and move_uploaded_file",
+      "Pause/resume without duplicate uploads; desktop/mobile controls"
+    ],
+    "limits": [
+      "No live native JReviews installation/storage tested",
+      "UI uses local mock responses; separate native PHP multipart service test passed; no full live Joomla request"
+    ]
+  },
+  "latest_followups": {
+    "status": "PASS",
+    "checks": [
+      "Verified legacy migration into durable non-public storage",
+      "Installer registers the bundled daily task and preserves existing scheduler choices (fixtures)",
+      "Background all-owner cleanup; scheduled grace period and active-transfer protection",
+      "Shared lock bounded to five seconds; localized infrastructure diagnostics",
+      "Transfer ZIP v2 contains prepared images, validates checksums and maps original references offline",
+      "Version-1 package compatibility retained",
+      "Close update notice, persistent installation-wide ignore, gray badge after reload and restore control",
+      "Per-table job/source/snapshot/key/profile storage breakdown"
+    ],
+    "limits": [
+      "No live Joomla/JReviews installation or actual server cron was executed",
+      "Web/CLI storage requires a writable non-public directory and compatible hosting restrictions",
+      "Large ZIP uploads remain subject to destination PHP upload limits"
+    ]
+  },
+  "cleanup_scopes": {
+    "status": "PASS",
+    "checks": [
+      "Garbage remains default",
+      "Jobs explicitly cancels and removes retained, failed, paused and cross-owner job recovery data",
+      "Jobs preserves matching keys and profiles",
+      "All additionally removes matching keys, profiles and logs",
+      "Server requires explicit confirmation; imported content unchanged",
+      "Actual settings browser scenario passes"
+    ],
+    "limits": [
+      "Local fixtures only; no production cleanup executed"
+    ]
+  }
 }

@@ -9,7 +9,8 @@ class MediaGateway
     }
     public function preflight(array $items): void
     {
-        if(!$items)return;ImageDownloader::assertAvailable();
+        if(!$items)return;ImageDownloader::assertProcessingAvailable();
+        foreach($items as $item){if(isset($item['local'])){$path=LocalImages::path($item['local']);if(!hash_equals($item['local']['sha256'],hash_file('sha256',$path)))throw new \RuntimeException('Local image changed after validation. Revalidate the job.');}else ImageDownloader::assertAvailable();}
         foreach($items as $item){
             if(isset($item['replacement_set']))$this->db->requireTransactionalTable('jreviews_media');
         }
@@ -36,7 +37,7 @@ class MediaGateway
             $images=json_decode($article['images']??'{}',true)?:[];$slot=$item['target']==='media_joomla_intro'?'image_intro':'image_fulltext';$path=(string)($images[$slot]??'');
             if(MediaPlanner::importedPath($id,$item,$path)&&is_file(JPATH_SITE.'/'.$path)){$this->articles->updateImages($id,$slot,$path,$item['before']??'');return ['path'=>$path];}
         }
-        $file=$this->downloader->download($item['url']);
+        $file=isset($item['local'])?$this->downloader->local(LocalImages::path($item['local']),$item['local']['sha256']):$this->downloader->download($item['url']);
         try {
             if($jr)return $this->jreviews->store($id,$item,$file);
             $relative=MediaPlanner::stem($id,$item).'.'.$file['extension'];$destination=JPATH_SITE.'/'.$relative;$directory=dirname($destination);

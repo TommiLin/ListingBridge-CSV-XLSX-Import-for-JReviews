@@ -17,7 +17,7 @@ class ImportService
     }
     public function catalog(): array
     {
-        $categories=[]; $fields=[]; $allFields=[]; $categoryErrors=[]; $warnings=[];
+        $categories=[]; $fields=[]; $allFields=[]; $categoryErrors=[]; $categoryWarnings=[]; $warnings=[];
         try {
             $this->catalog->check();
             $allFields=$this->catalog->allFields();
@@ -26,13 +26,14 @@ class ImportService
                 $key=(string)$category['id'];
                 try { $fields[$key]=$this->catalog->publicFields((int)$category['id']); }
                 catch (\Throwable $e) { $fields[$key]=[]; $categoryErrors[$key]=mb_substr($e->getMessage(),0,1800); }
+                try{CategoryAssets::assertValid($this->db,(int)$category['id']);}catch(\Throwable $e){$categoryWarnings[$key]=mb_substr($e->getMessage(),0,1800);}
             }
         } catch (\Throwable $e) { $warnings[]='Настройка назначения требует проверки: '.mb_substr($e->getMessage(),0,1800).' Файл можно загрузить и разобрать; запись доступна после исправления назначения.'; }
 
         if (!class_exists(\ZipArchive::class) || !extension_loaded('simplexml')) { $warnings[]='XLSX недоступен: нужны PHP zip и SimpleXML. Можно использовать CSV.'; }
-        return ['categories'=>$categories,'fields'=>$fields,'global_fields'=>$allFields,'category_errors'=>(object)$categoryErrors,'standard'=>array_merge(Catalog::STANDARD,Catalog::MEDIA),'user_id'=>$this->user,'warnings'=>$warnings,
-            'jobs'=>$this->db->rows('SELECT id,filename,status,total,created FROM '.$this->db->table('rateworkimport_jobs').' WHERE user_id='.$this->user." AND status<>'archived' AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(settings,'$.save_job')),'true')<>'false' ORDER BY created DESC LIMIT 40"),
-            'cleanup_jobs'=>$this->db->rows('SELECT id,filename,status,total,created FROM '.$this->db->table('rateworkimport_jobs').' WHERE user_id='.$this->user." AND status<>'archived' ORDER BY created DESC"),
+        return ['categories'=>$categories,'fields'=>$fields,'global_fields'=>$allFields,'category_errors'=>(object)$categoryErrors,'category_warnings'=>(object)$categoryWarnings,'standard'=>array_merge(Catalog::STANDARD,Catalog::MEDIA),'user_id'=>$this->user,'warnings'=>$warnings,
+            'jobs'=>$this->db->rows('SELECT id,filename,status,total,created FROM '.$this->db->table('rateworkimport_jobs').' WHERE user_id='.$this->user." AND status NOT IN ('archived','uploading','cancelled') AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(settings,'$.save_job')),'false')='true' ORDER BY created DESC LIMIT 40"),
+            'cleanup_jobs'=>$this->db->rows('SELECT id,filename,status,total,created FROM '.$this->db->table('rateworkimport_jobs').' WHERE user_id='.$this->user." AND status NOT IN ('archived','uploading','cancelled') ORDER BY created DESC"),
             'profiles'=>$this->db->rows('SELECT id,title,settings,headers FROM '.$this->db->table('rateworkimport_profiles').' WHERE user_id='.$this->user.' ORDER BY id DESC')];
     }
     private function job(string $id): array
@@ -40,7 +41,7 @@ class ImportService
         PrivateFiles::path($id,'csv');
         $job=$this->db->row('SELECT * FROM '.$this->db->table('rateworkimport_jobs').' WHERE id='.$this->db->q($id).' AND user_id='.$this->user);
         if (!$job) { throw new \RuntimeException('Задание не найдено или принадлежит другому пользователю.',404); }
-        if ($job['status']==='archived') { throw new \RuntimeException('Задание очищено. Его обработка остановлена.',409); }
+        if (in_array($job['status'],['archived','cancelled'],true)) { throw new \RuntimeException('Задание очищено. Его обработка остановлена.',409); }
         foreach (['headers','settings','meta'] as $name) { $job[$name]=json_decode($job[$name],true,64,JSON_THROW_ON_ERROR); }
         return $job;
     }
@@ -50,7 +51,12 @@ class ImportService
         $changes['modified']=gmdate('Y-m-d H:i:s');
         $this->db->update('rateworkimport_jobs',$changes,'id='.$this->db->q($id).' AND user_id='.$this->user);
     }
-    public function upload(?array $file,string $delimiter,bool $saveJob=true): array
+    public function upload(?array $file,string $delimiter,bool $saveJob=false,?string $uploadToken=null): array
+    {
+        if($uploadToken!==null)return $this->db->withLock(function()use($file,$delimiter,$saveJob,$uploadToken){$this->assertUploadTicket($uploadToken);return $this->uploadSource($file,$delimiter,$saveJob,$uploadToken);});
+        return $this->db->withLock(fn()=>$this->uploadSource($file,$delimiter,$saveJob));
+    }
+    private function uploadSource(?array $file,string $delimiter,bool $saveJob,?string $uploadToken=null): array
     {
         $this->verifyUpload($file);
         $size=filesize($file['tmp_name']);
@@ -58,17 +64,67 @@ class ImportService
         $format=strtolower(pathinfo((string)$file['name'],PATHINFO_EXTENSION));
         if (!in_array($format,['csv','xlsx'],true)) { throw new \RuntimeException('Поддерживаются CSV и XLSX. XLS нужно сохранить как XLSX или CSV.'); }
         if (!in_array($delimiter,['auto',',',';',"\t",'|'],true)) { throw new \RuntimeException('Неверный разделитель.'); }
-        $id=bin2hex(random_bytes(16)); $path=PrivateFiles::path($id,$format);
+        $id=$uploadToken??bin2hex(random_bytes(16)); $path=PrivateFiles::path($id,$format);
         if (!move_uploaded_file($file['tmp_name'],$path)) { throw new \RuntimeException('Не удалось сохранить файл во временный каталог.'); }
-        return $this->registerSource($id,$format,(string)$file['name'],$delimiter,$saveJob);
+        return $this->registerSource($id,$format,(string)$file['name'],$delimiter,$saveJob,[],$uploadToken!==null);
     }
 
+    public function uploadImage(string $id,int $revision,?array $file):array
+    {
+        return $this->db->withLock(function()use($id,$revision,$file){
+            $job=$this->job($id);if((int)$job['revision']!==$revision||!$this->canConfigure($job))throw new \RuntimeException('Image uploads require an editable job. Refresh its status.',409);
+            $this->verifyUpload($file);$name=LocalImages::filename((string)$file['name']);$size=filesize($file['tmp_name']);
+            if(!$size||$size>ImageDownloader::MAX_BYTES)throw new \RuntimeException('Each image must be non-empty and at most 20 MiB.');
+            $directory=LocalImages::folder('upload',$id,true);$count=0;$total=0;foreach(new \FilesystemIterator($directory,\FilesystemIterator::SKIP_DOTS) as $entry){if($entry->isLink()||!$entry->isFile())throw new \RuntimeException('Unexpected upload collection entry.');$count++;if($entry->getFilename()!==$name)$total+=$entry->getSize();}
+            $path=$directory.'/'.$name;if((!is_file($path)&&$count>=LocalImages::MAX_FILES)||$total+$size>LocalImages::MAX_TOTAL)throw new \RuntimeException('Image folder limit: 5000 files or 500 MiB.');
+            if(is_link($path))throw new \RuntimeException('Invalid image destination.');
+            if(!move_uploaded_file($file['tmp_name'],$path))throw new \RuntimeException('Could not store uploaded image.');@chmod($path,0600);
+            $this->db->update('rateworkimport_rows',['status'=>'staged','payload'=>'[]','message'=>''],'job_id='.$this->db->q($id)." AND status<>'source_error'");
+            $settings=$job['settings'];$settings['media_upload_id']=$id;$settings['media_source']='upload';
+            $this->update($id,['settings'=>$settings,'status'=>'staged','revision'=>$revision+1]);return $this->status($id);
+        });
+    }
+    public function reserveUpload(): array
+    {
+        return $this->db->withLock(function(){
+            $this->db->exec('DELETE FROM '.$this->db->table('rateworkimport_jobs')." WHERE user_id=".$this->user." AND status='cancelled' AND modified<UTC_TIMESTAMP()-INTERVAL 1 DAY AND JSON_EXTRACT(meta,'$.files_removed')=true");
+            $id=bin2hex(random_bytes(16));$now=gmdate('Y-m-d H:i:s');
+            $this->db->insert('rateworkimport_jobs',['id'=>$id,'user_id'=>$this->user,'filename'=>'','format'=>'pending','status'=>'uploading','headers'=>'[]','settings'=>self::json(['save_job'=>false]),'meta'=>self::json(['upload_ticket'=>true]),'created'=>$now,'modified'=>$now]);
+            return ['upload_token'=>$id];
+        });
+    }
+    private function assertUploadTicket(string $id): void
+    {
+        if(!preg_match('/^[a-f0-9]{32}$/D',$id))throw new \RuntimeException('Invalid upload token.',400);
+        $row=$this->db->row('SELECT id,status,created FROM '.$this->db->table('rateworkimport_jobs').' WHERE id='.$this->db->q($id).' AND user_id='.$this->user);
+        if(!$row||$row['status']!=='uploading'||strtotime($row['created'].' UTC')<time()-86400)throw new \RuntimeException('Upload cancelled, expired or already completed.',409);
+    }
+    public function cancelUpload(string $id): array
+    {
+        if(!preg_match('/^[a-f0-9]{32}$/D',$id))throw new \RuntimeException('Invalid upload token.',400);
+        return $this->db->withLock(function()use($id){
+            $row=$this->db->row('SELECT * FROM '.$this->db->table('rateworkimport_jobs').' WHERE id='.$this->db->q($id).' AND user_id='.$this->user);
+            if(!$row)throw new \RuntimeException('Upload not found.',404);
+            if(!in_array($row['status'],['uploading','uploaded','preparing','staged','configured','validating','validated','cancelled'],true))throw new \RuntimeException('This upload has already started importing. Use job cleanup instead.',409);
+            if((int)$this->db->value('SELECT COUNT(*) FROM '.$this->db->table('rateworkimport_rows').' WHERE job_id='.$this->db->q($id).' AND article_id>0'))throw new \RuntimeException('Imported content exists; upload cancellation cannot delete it.',409);
+            if((int)$this->db->value('SELECT COUNT(*) FROM '.$this->db->table('rateworkimport_jobs')." WHERE JSON_UNQUOTE(JSON_EXTRACT(meta,'$.repeat_of'))=".$this->db->q($id)))throw new \RuntimeException('Another job depends on this source.',409);
+            // A durable tombstone prevents a late multipart request from registering the file again.
+            $this->update($id,['status'=>'cancelled','headers'=>[],'settings'=>['save_job'=>false],'meta'=>['upload_ticket'=>true,'files_removed'=>false],'total'=>0]);
+            $report=PrivateFiles::purge($id);
+            if(!$report['errors']){
+                $this->db->exec('DELETE FROM '.$this->db->table('rateworkimport_rows').' WHERE job_id='.$this->db->q($id));
+                $this->db->exec('DELETE FROM '.$this->db->table('rateworkimport_keys').' WHERE job_id='.$this->db->q($id).' AND article_id=0');
+            }
+            $this->update($id,['meta'=>['upload_ticket'=>true,'files_removed'=>!$report['errors']&&empty($report['pending']),'cleanup'=>$report]]);
+            return ['cancelled'=>true,'cleanup'=>$report];
+        });
+    }
     private function verifyUpload(?array $file): void
     {
         if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'] ?? '')) { throw new \RuntimeException('Загрузка не удалась. Проверьте upload_max_filesize и post_max_size PHP.'); }
     }
 
-    private function registerSource(string $id,string $format,string $name,string $delimiter,bool $saveJob,array $transfer=[]): array
+    private function registerSource(string $id,string $format,string $name,string $delimiter,bool $saveJob,array $transfer=[],bool $reserved=false): array
     {
         $path=PrivateFiles::path($id,$format);
         @chmod($path,0600);
@@ -84,16 +140,19 @@ class ImportService
             $filename=mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u','_',basename($name)) ?: 'import.'.$format,0,250);
             $now=gmdate('Y-m-d H:i:s');
             $settings=['mapping'=>[],'defaults'=>[],'category_id'=>0,'owner_id'=>$this->user,'state'=>0,'copy_name'=>true,'source_namespace'=>'companies','mode'=>'auto','match'=>'id','save_job'=>$saveJob];
-            $this->db->insert('rateworkimport_jobs',['id'=>$id,'user_id'=>$this->user,'filename'=>$filename,'format'=>$format,'status'=>'uploaded','headers'=>'[]','settings'=>self::json($settings),'meta'=>self::json($meta),'created'=>$now,'modified'=>$now]);
+            $values=['id'=>$id,'user_id'=>$this->user,'filename'=>$filename,'format'=>$format,'status'=>'uploaded','headers'=>'[]','settings'=>self::json($settings),'meta'=>self::json($meta),'created'=>$now,'modified'=>$now];
+            if($reserved){$this->assertUploadTicket($id);$this->db->update('rateworkimport_jobs',$values,'id='.$this->db->q($id).' AND user_id='.$this->user);}else $this->db->insert('rateworkimport_jobs',$values);
         } catch (\Throwable $e) { @unlink($path); throw $e; }
         return $this->status($id);
     }
-    public function prepare(string $id,int $revision,int $sheet): array
+    public function prepare(string $id,int $revision,?int $sheet=null): array
     {
         return $this->db->withLock(function() use($id,$revision,$sheet) {
             $job=$this->job($id);
             if ((int)$job['revision']!==$revision || !in_array($job['status'],['uploaded','preparing'],true)) { return $this->status($id); }
             $meta=$job['meta']; $headers=$job['headers']; $total=(int)$job['total']; $xlsx=null;
+            if($job['format']==='xlsx'&&$meta['prep']===null&&!isset($meta['transfer'])&&count($meta['sheets']??[])>1&&($sheet===null||$sheet<0))throw new \RuntimeException('Выберите лист XLSX перед разбором файла.',400);
+            $sheet=$sheet===null||$sheet<0?0:$sheet;
             if ($job['format']==='xlsx') { $xlsx=new XlsxFile($id); }
             if ($meta['prep']===null) { $meta['prep']=$xlsx?$xlsx->extract($meta['transfer']['sheet']??$sheet,$meta):['phase'=>'rows','offset'=>0,'row_count'=>0,'sheet'=>0]; }
             if ($meta['prep']['phase']==='strings') {
@@ -212,7 +271,15 @@ class ImportService
             $filenameMode=$input['media_filename']??'keep';if(!is_string($filenameMode)||!in_array($filenameMode,['keep','title','numeric'],true))throw new \RuntimeException('Неверный режим имени медиафайла.');
             $mediaAction=$input['media_action']??'default';
             if(!is_string($mediaAction)||!in_array($mediaAction,MediaPlanner::ACTIONS,true))throw new \RuntimeException('Invalid image import policy.');
-            $settings=['media_action'=>$mediaAction,'media_main'=>filter_var($input['media_main']??false,FILTER_VALIDATE_BOOLEAN),'apply_publication'=>filter_var($input['apply_publication']??false,FILTER_VALIDATE_BOOLEAN),'media_filename'=>$filenameMode,'title_fallback'=>filter_var($input['title_fallback']??true,FILTER_VALIDATE_BOOLEAN),'option_mapping'=>$optionMapping,'mapping'=>$clean,'field_mapping'=>$assignments,'skip_fields'=>array_values(array_unique($skipFields)),'defaults'=>$cleanDefaults,'category_id'=>(int)$category,'category_from_file'=>$categoryFromFile,'category_map'=>$categoryFromFile?$cleanCategoryMap:[],'save_job'=>$job['settings']['save_job'] ?? true,'owner_id'=>(int)$owner,'state'=>(int)$state,'copy_name'=>filter_var($input['copy_name'] ?? true,FILTER_VALIDATE_BOOLEAN),'source_namespace'=>$namespace,'mode'=>$mode,'match'=>$match,'match_field'=>$matchField,'clear_fields'=>array_values(array_unique($clearFields)),'create_options'=>filter_var($input['create_options'] ?? false,FILTER_VALIDATE_BOOLEAN)];
+            $mediaSource=$input['media_source']??'url';if(!in_array($mediaSource,['url','server','upload'],true))throw new \RuntimeException('Unknown image source.');
+            $mediaFolder=trim((string)($input['media_folder']??''));$uploadId=(string)($input['media_upload_id']??$id);
+            if($mediaSource==='server'&&empty($job['meta']['transfer']))LocalImages::folder('server',$mediaFolder);
+            if($mediaSource==='upload'){
+                if(!preg_match('/^[a-f0-9]{32}$/D',$uploadId))throw new \RuntimeException('Invalid uploaded image collection.');
+                if($uploadId!==$id){$ancestor=$job['meta']['repeat_of']??null;$seen=[];$allowed=false;while($ancestor&&!isset($seen[$ancestor])){$seen[$ancestor]=true;if($ancestor===$uploadId){$allowed=true;break;}$parent=$this->db->row('SELECT meta FROM '.$this->db->table('rateworkimport_jobs').' WHERE id='.$this->db->q($ancestor).' AND user_id='.$this->user);$ancestor=$parent?(json_decode($parent['meta'],true)['repeat_of']??null):null;}if(!$allowed)throw new \RuntimeException('Upload the image folder for this job.');}
+
+            }
+            $settings=['media_bundle_map'=>!empty($input['media_bundle_clear'])?[]:((($job['settings']['media_bundle_map']??null)&&$mediaSource==='upload')?$job['settings']['media_bundle_map']:(($job['meta']['transfer']['settings']['media_bundle_map']??null)&&$mediaSource==='upload'?$job['meta']['transfer']['settings']['media_bundle_map']:[])),'media_source'=>$mediaSource,'media_folder'=>$mediaSource==='server'?$mediaFolder:'','media_upload_id'=>$mediaSource==='upload'?$uploadId:'','media_action'=>$mediaAction,'media_main'=>filter_var($input['media_main']??false,FILTER_VALIDATE_BOOLEAN),'apply_publication'=>filter_var($input['apply_publication']??false,FILTER_VALIDATE_BOOLEAN),'media_filename'=>$filenameMode,'title_fallback'=>filter_var($input['title_fallback']??true,FILTER_VALIDATE_BOOLEAN),'option_mapping'=>$optionMapping,'mapping'=>$clean,'field_mapping'=>$assignments,'skip_fields'=>array_values(array_unique($skipFields)),'defaults'=>$cleanDefaults,'category_id'=>(int)$category,'category_from_file'=>$categoryFromFile,'category_map'=>$categoryFromFile?$cleanCategoryMap:[],'save_job'=>filter_var($job['settings']['save_job']??false,FILTER_VALIDATE_BOOLEAN),'owner_id'=>(int)$owner,'state'=>(int)$state,'copy_name'=>filter_var($input['copy_name'] ?? true,FILTER_VALIDATE_BOOLEAN),'source_namespace'=>$namespace,'mode'=>$mode,'match'=>$match,'match_field'=>$matchField,'clear_fields'=>array_values(array_unique($clearFields)),'create_options'=>filter_var($input['create_options'] ?? false,FILTER_VALIDATE_BOOLEAN)];
             $this->db->transaction(function() use($id,$settings,$revision) {
                 $this->db->update('rateworkimport_rows',['status'=>'staged','payload'=>'[]','message'=>'','fingerprint'=>'','source_fingerprint'=>'','article_id'=>0],'job_id='.$this->db->q($id)." AND status<>'source_error'");
                 $meta=$this->job($id)['meta'];unset($meta['transfer']);$meta['media_progress']=['total'=>0,'done'=>0];$this->update($id,['meta'=>$meta,'settings'=>$settings,'revision'=>$revision+1,'status'=>'configured','validation_cursor'=>0,'import_cursor'=>0]);
@@ -231,13 +298,22 @@ class ImportService
                 if (microtime(true)-$start>6) { break; }
                 $cursor=(int)$row['id'];
                 if (in_array($row['status'],['created','updated','valid','valid_update','unchanged','duplicate','skipped','source_error','rolled_back','action_error'],true)) { continue; }
+                if(self::hasWrittenState($row)){
+                    $stored=json_decode($row['payload'],true)?:[];
+                    if(in_array($stored['action']??'', ['create','update'],true)&&!empty($stored['article'])){
+                        if(!in_array($row['status'],['creating','incomplete','import_error'],true))$this->db->update('rateworkimport_rows',['status'=>'incomplete'],'id='.$cursor);
+                    }else $this->db->update('rateworkimport_rows',['status'=>'error','message'=>'Нет сохранённого плана начатой записи. Продолжение остановлено; нужна проверка этой записи.'],'id='.$cursor);
+                    continue;
+                }
                 try {
+                    DebugLog::write('validation.source',['job_id'=>$id,'row_id'=>$cursor,'source'=>DebugLog::source($job['headers'],json_decode($row['raw_data'],true)?:[])]);
                     $plan=$this->planRow($planner,$row,$job);if(!array_key_exists('option_mapping_snapshot',$plan))$plan['option_mapping_snapshot']=RowPlanner::optionRulesForRow(json_decode($row['raw_data'],true)?:[],$job['settings']);
+                    DebugLog::write('validation.plan',['job_id'=>$id,'row_id'=>$cursor,'plan'=>$plan]);
                     $duplicate=$planner->duplicate($plan,$id,$cursor,true);
                     $kind=match($plan['action'] ?? '') {'missing'=>'missing','skip'=>'skipped','unchanged'=>'unchanged','update'=>'valid_update',default=>'valid'};
                     $changes=['status'=>in_array($kind,['missing','skipped','unchanged'],true)?$kind:($duplicate!==null?'duplicate':$kind),'payload'=>self::json($plan),'fingerprint'=>$plan['fingerprint'] ?? '','source_fingerprint'=>$plan['source_fingerprint'] ?? '','message'=>in_array($kind,['missing','skipped','unchanged'],true)?$plan['message']:($duplicate ?? ($kind==='valid_update'?'Проверено: обновление материала #'.(int)$plan['article']['id'].' ('.self::MATCHED[$plan['matched_by'] ?? 'id'].'; только выбранные поля).':'Проверено: будет создан новый материал. ID Joomla будет назначен автоматически.'))];
                 } catch (ActionRequired $e) { $changes=['status'=>'action_required','payload'=>self::json(['action'=>'requires_action','issues'=>$e->issues]+$e->context),'fingerprint'=>'','source_fingerprint'=>'','message'=>mb_substr($e->getMessage(),0,1800)];
-                } catch (\Throwable $e) { $changes=['status'=>'error','payload'=>'[]','fingerprint'=>'','source_fingerprint'=>'','message'=>mb_substr($e->getMessage(),0,1800)]; }
+                } catch (\Throwable $e) { DebugLog::write('validation.row.error',['job_id'=>$id,'row_id'=>$cursor,'revision'=>$revision],$e);$changes=['status'=>'error','payload'=>'[]','fingerprint'=>'','source_fingerprint'=>'','message'=>mb_substr($e->getMessage(),0,1800)]; }
                 $this->db->update('rateworkimport_rows',$changes,'id='.$cursor);
             }
             $remaining=(int)$this->db->value('SELECT COUNT(*) FROM '.$this->db->table('rateworkimport_rows').' WHERE job_id='.$this->db->q($id).' AND id>'.$cursor);
@@ -256,6 +332,7 @@ class ImportService
             $scope=$job['meta']['run_scope'] ?? 'all';$scopeSql=$this->importScopeSql($scope);
             if ($scope!=='update' && $this->db->value('SELECT COUNT(*) FROM '.$this->db->table('rateworkimport_rows').' WHERE job_id='.$this->db->q($id)." AND status='missing'")) { throw new \RuntimeException('Есть ненайденные ID. Сначала выберите для них создание или пропуск.'); }
             $rows=$this->db->rows('SELECT * FROM '.$this->db->table('rateworkimport_rows').' WHERE job_id='.$this->db->q($id).' AND id>'.(int)$job['import_cursor'].$scopeSql.' ORDER BY id LIMIT 10');
+            $checkedCategories=[];foreach($rows as $candidate){$approved=json_decode($candidate['payload'],true)?:[];$categoryId=(int)($approved['article']['catid']??0);if($categoryId>0&&!isset($checkedCategories[$categoryId])){CategoryAssets::assertValid($this->db,$categoryId);$checkedCategories[$categoryId]=true;}}
             if ($rows && empty($job['meta']['import_started'])) { $job['meta']['import_started']=true;$this->update($id,['meta'=>$job['meta']]); }
             $planner=new RowPlanner($this->db,$this->catalog); $gateway=$this->articleGateway(); $start=microtime(true); $cursor=(int)$job['import_cursor'];
             foreach ($rows as $row) {
@@ -263,6 +340,7 @@ class ImportService
                 $cursor=(int)$row['id']; $plan=null; $articleId=(int)$row['article_id'];
                 try {
                     $stored=json_decode($row['payload'],true) ?: [];
+                    DebugLog::write('import.row.start',['job_id'=>$id,'row_id'=>$cursor,'article_id'=>$articleId,'source'=>DebugLog::source($job['headers'],json_decode($row['raw_data'],true)?:[]),'plan'=>$stored]);
                     if(!empty($stored['media']))$this->mediaGateway()->preflight($stored['media']);
                     if (($stored['action'] ?? '')==='update') {
                         $plan=$stored;$resume=!empty($stored['update_started']);$plan['update_started']=true;
@@ -273,6 +351,7 @@ class ImportService
                         if(!$this->importMedia($articleId,$plan,$cursor,$id)){$cursor--;break;}
                         if(empty($plan['undo']['unavailable']))$plan['undo']['after']=$this->journal()->capture($articleId);
                         $this->db->update('rateworkimport_rows',['payload'=>self::json($plan),'status'=>'updated','message'=>'Обновлены выбранные поля согласно предпросмотру.'],'id='.$cursor);
+                        DebugLog::write('import.row.done',['job_id'=>$id,'row_id'=>$cursor,'article_id'=>$articleId,'status'=>'updated','plan'=>$plan]);
                         $this->update($id,['import_cursor'=>$cursor,'status'=>'importing']);
                         continue;
                     }
@@ -303,11 +382,14 @@ class ImportService
                         $this->db->update('rateworkimport_rows',['payload'=>self::json($plan),'article_id'=>$articleId,'status'=>'created','message'=>'Созданы материал Joomla и данные JReviews.'],'id='.$cursor);
                     });
                 } catch (\Throwable $e) {
+                    DebugLog::write('import.row.error',['job_id'=>$id,'row_id'=>$cursor,'article_id'=>$articleId,'revision'=>$revision],$e);
                     if (!$articleId && $plan && empty($plan['skip'])) { $articleId=(int)$this->db->value('SELECT id FROM '.$this->db->table('content').' WHERE note='.$this->db->q($plan['marker']).' AND catid='.(int)$plan['article']['catid'].' LIMIT 1'); }
                     $status=$articleId?'incomplete':'import_error';
                     $this->db->update('rateworkimport_rows',['article_id'=>$articleId,'status'=>$status,'message'=>mb_substr($e->getMessage(),0,1800)],'id='.$cursor);
                     $this->db->update('rateworkimport_keys',['article_id'=>$articleId,'status'=>'incomplete'],'row_id='.$cursor);
+                    if(CategoryAssets::parentError($e->getMessage())){$this->update($id,['import_cursor'=>$cursor,'status'=>'importing','revision'=>$revision+1]);throw new \RuntimeException('Joomla отклонила родительскую связь (Invalid parent ID). Импорт остановлен, чтобы не создавать следующие незавершённые карточки. Проверьте структуру прав категории Joomla.',409,$e);}
                 }
+                DebugLog::write('import.row.state',['job_id'=>$id,'row_id'=>$cursor,'article_id'=>$articleId,'plan'=>$plan]);
                 // Each row has its own durable state. Lost responses never repeat a completed article.
                 $this->update($id,['import_cursor'=>$cursor,'status'=>'importing']);
             }
@@ -316,7 +398,8 @@ class ImportService
             $bad=(int)$this->db->value('SELECT COUNT(*) FROM '.$this->db->table('rateworkimport_rows').' WHERE job_id='.$this->db->q($id)." AND status IN ('source_error','error','incomplete','import_error')");
             $this->update($id,['import_cursor'=>$cursor,'revision'=>$revision+1,'status'=>$remaining?'importing':($otherReady?'validated':($bad?'finished_errors':'finished'))]);
             try { Factory::getCache('com_content')->clean(); } catch (\Throwable $e) { /* Saved rows must remain resumable. */ }
-            return $this->status($id);
+            DebugLog::write('import.batch',['job_id'=>$id,'done'=>$cursor,'status'=>$remaining?'importing':($otherReady?'validated':($bad?'finished_errors':'finished'))]);
+            $result=$this->status($id);if(!$remaining&&!$otherReady)DebugLog::finish($id);return $result;
         });
     }
     protected function journal(): JobJournal { return new JobJournal($this->db,$this->articleGateway()); }
@@ -339,7 +422,8 @@ class ImportService
     {
         foreach($plan['media']??[] as $index=>$item){
             if(!empty($item['result']))continue;
-            try{$item['_replace_role']=($plan['action']??'')==='update';$item['_category']=(int)$plan['article']['catid'];$item['_note']=$plan['article']['note'];$plan['media'][$index]['result']=$this->mediaGateway()->import($articleId,$item);unset($plan['media'][$index]['error']);}catch(\Throwable $e){$plan['media'][$index]['error']=mb_substr($e->getMessage(),0,1800);$this->db->update('rateworkimport_rows',['payload'=>self::json($plan)],'id='.$rowId);throw $e;}
+            DebugLog::write('media.start',['job_id'=>$job['id']??'', 'row_id'=>$rowId,'article_id'=>$articleId,'media'=>$item]);
+            try{$item['_replace_role']=($plan['action']??'')==='update';$item['_category']=(int)$plan['article']['catid'];$item['_note']=$plan['article']['note'];$plan['media'][$index]['result']=$this->mediaGateway()->import($articleId,$item);unset($plan['media'][$index]['error']);DebugLog::write('media.done',['row_id'=>$rowId,'article_id'=>$articleId,'media'=>$plan['media'][$index]['result']]);}catch(\Throwable $e){$plan['media'][$index]['error']=mb_substr($e->getMessage(),0,1800);$this->db->update('rateworkimport_rows',['payload'=>self::json($plan)],'id='.$rowId);throw $e;}
             $done=count(array_filter($plan['media'],static fn($media)=>!empty($media['result'])));$plan['media_progress']=['done'=>$done,'total'=>count($plan['media'])];
             $this->db->transaction(function()use($jobId,$rowId,$plan,$done){
                 $meta=$this->job($jobId)['meta'];$meta['media_progress']['done']=(int)($meta['media_progress']['done']??0)+1;
@@ -368,8 +452,10 @@ class ImportService
         return $this->db->withLock(function() use($id,$revision,$scope) {
             $job=$this->job($id);
             if ((int)$job['revision']!==$revision || !in_array($job['status'],['validated','importing','finished','finished_errors'],true)) { throw new \RuntimeException('Сначала завершите проверку данных.',409); }
+            if(!empty($job['settings']['cleanup_finalized']))throw new \RuntimeException('This job was finalized. Create a new job instead.',409);
             $ready=$this->status($id)['job']['runnable'];
             if(($scope==='all'&&(!$ready['create']||!$ready['update']))||($scope!=='all'&&!$ready[$scope]))throw new \RuntimeException('Для выбранного запуска нет готовых записей обоих требуемых типов. Выберите доступное действие.');
+            DebugLog::write('import.started',['job_id'=>$id,'count'=>$ready[$scope],'status'=>$scope]);
             $meta=$job['meta'];$meta['run_scope']=$scope;$meta['run_total']=$ready[$scope];
             $this->update($id,['meta'=>$meta,'import_cursor'=>0,'status'=>'importing','revision'=>$revision+1]);$this->refreshMediaProgress($id);return $this->status($id);
         });
@@ -456,7 +542,7 @@ class ImportService
             if($broken)throw new \RuntimeException('Есть материалы с незавершёнными связями JReviews. Сначала продолжите прежнее задание; повтор не остановил его.');
             $this->db->requireTransactionalTables();$newId=bin2hex(random_bytes(16));
             $this->db->transaction(function()use($job,$newId,$id){
-                $settings=$job['settings'];$settings['mode']='auto';$meta=['repeat_of'=>$id,'sheets'=>[]];
+                $settings=$job['settings'];unset($settings['cleanup_finalized'],$settings['keep_rollback']);$settings['save_job']=false;$settings['mode']='auto';$meta=['repeat_of'=>$id,'sheets'=>[]];
                 $this->db->insert('rateworkimport_jobs',['id'=>$newId,'user_id'=>$this->user,'filename'=>$job['filename'],'format'=>$job['format'],'headers'=>self::json($job['headers']),'settings'=>self::json($settings),'meta'=>self::json($meta),'total'=>$job['total'],'status'=>'configured','revision'=>0,'validation_cursor'=>0,'import_cursor'=>0,'created'=>gmdate('Y-m-d H:i:s'),'modified'=>gmdate('Y-m-d H:i:s')]);
                 $this->db->exec('INSERT INTO '.$this->db->table('rateworkimport_rows')." (job_id,`row_number`,raw_data,status,payload,message) SELECT ".$this->db->q($newId).",`row_number`,raw_data,CASE WHEN status='source_error' THEN 'source_error' ELSE 'staged' END,'[]',CASE WHEN status='source_error' THEN message ELSE '' END FROM ".$this->db->table('rateworkimport_rows').' WHERE job_id='.$this->db->q($id).' ORDER BY id');
                 // Stop old pending work atomically before allowing its replacement to validate.
@@ -471,6 +557,7 @@ class ImportService
         return $this->db->withLock(function()use($id,$revision,$action){
             $job=$this->job($id);
             if((int)$job['revision']!==$revision||!in_array($job['status'],['validated','finished','finished_errors'],true))throw new \RuntimeException('Сначала остановите обработку задания и обновите статус.',409);
+            if(!empty($job['settings']['cleanup_finalized'])&&($action!=='rollback'||empty($job['settings']['keep_rollback'])))throw new \RuntimeException('This action is unavailable after final cleanup.',409);
             if(empty($this->status($id)['job']['actions'][$action]))throw new \RuntimeException('Нет подходящих записей для этого действия. Для отката нужны снимки импорта.');
             $actionWhere=$this->jobActionWhere($action);
             $total=(int)$this->db->value('SELECT COUNT(*) FROM '.$this->db->table('rateworkimport_rows').' WHERE job_id='.$this->db->q($id)." AND article_id>0 AND status IN ('created','updated','action_error')".$actionWhere);
@@ -518,41 +605,59 @@ class ImportService
         $this->db->exec('DELETE FROM '.$this->db->table('rateworkimport_keys').' WHERE job_id='.$this->db->q($id).' AND article_id=0');
         $this->update($id,['status'=>'archived','revision'=>(int)$job['revision']+1,'meta'=>$meta]);
     }
+    public function finishCleanup(string $id,bool $keepJob=false,bool $keepRollback=false,bool $removeMedia=false,bool $stopUnfinished=false): array
+    {
+        return (new CleanupService($this->db,$this->user,fn(array $row,array $settings)=>$this->rowSummary($row,$settings)))->run($id,$keepJob,$keepRollback,$removeMedia,$stopUnfinished);
+    }
     public function cleanJobs(array $ids,bool $stopUnfinished=false): array
     {
         if (!$ids || count($ids)>200)throw new \RuntimeException('Выберите от 1 до 200 заданий.');
         foreach($ids as $id)if(!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id))throw new \RuntimeException('Неверный идентификатор задания.');
         $ids=array_values(array_unique($ids));
-        return $this->db->withLock(function()use($ids,$stopUnfinished){
+        $this->db->withLock(function()use($ids,$stopUnfinished){
             $this->db->requireTransactionalTables();
             $this->db->transaction(function()use($ids,$stopUnfinished){
                 $jobs=[];
                 foreach($ids as $id){
                     $job=$this->db->row('SELECT * FROM '.$this->db->table('rateworkimport_jobs').' WHERE id='.$this->db->q($id).' AND user_id='.$this->user.' FOR UPDATE');
                     if(!$job)throw new \RuntimeException('Задание не найдено или принадлежит другому пользователю.',404);
-                    if($job['status']==='archived')continue;
+                    if($job['status']==='archived'){$jobs[]=$job;continue;}
+                    if($job['status']==='cleaning')throw new \RuntimeException('Finish the ongoing end-of-import cleanup first.',409);
                     if(!$stopUnfinished&&!in_array($job['status'],['finished','finished_errors'],true))throw new \RuntimeException('Для незавершённых заданий включите остановку при очистке.');
                     $jobs[]=$job;
                 }
-                foreach($jobs as $job)$this->archiveJob($job);
+                foreach($jobs as $job){$this->archiveJob($job);$this->db->update('rateworkimport_jobs',['settings'=>'{}'],'id='.$this->db->q($job['id']));}
             });
-            return $this->catalog();
         });
+        $cleanup=(new MaintenanceService($this->db,$this->user))->run();$result=$this->catalog();$result['maintenance']=$cleanup;return $result;
+    }
+    /** Started writes retain their durable plan; only untouched errors are replanned. */
+    private static function hasWrittenState(array $row): bool
+    {
+        $plan=json_decode($row['payload']??'[]',true)?:[];
+        return !empty($row['article_id'])||!empty($plan['update_started'])||!empty($plan['related_done'])||!empty($plan['content_done']);
     }
     public function retry(string $id,int $revision): array
     {
+        if(!empty($this->job($id)['settings']['cleanup_finalized']))throw new \RuntimeException('This job was finalized. Create a new job instead of retrying.');
         return $this->db->withLock(function() use($id,$revision) {
             $job=$this->job($id);
             if ((int)$job['revision']!==$revision) { return $this->status($id); }
             if (!in_array($job['status'],['finished_errors','validated','importing'],true)) { throw new \RuntimeException('Нет завершённых ошибок для повторной проверки.'); }
-            $this->db->update('rateworkimport_rows',['status'=>'staged'],'job_id='.$this->db->q($id)." AND status IN ('error','import_error','incomplete','creating')");
+            DebugLog::write('job.retry',['job_id'=>$id,'revision'=>$revision]);
+            $last=0;
+            do{
+                $rows=$this->db->rows('SELECT id,article_id,payload FROM '.$this->db->table('rateworkimport_rows').' WHERE job_id='.$this->db->q($id).' AND id>'.$last." AND status IN ('error','import_error','incomplete','creating') ORDER BY id LIMIT 100");
+                foreach($rows as $row){$last=(int)$row['id'];if(!self::hasWrittenState($row))$this->db->update('rateworkimport_rows',['status'=>'staged','message'=>''],'id='.$last.' AND job_id='.$this->db->q($id));}
+            }while(count($rows)===100);
             $this->update($id,['status'=>'validating','validation_cursor'=>0,'import_cursor'=>0,'revision'=>$revision+1]);
             return $this->status($id);
         });
     }
     public function status(string $id,int $page=0,string $filter='all'): array
     {
-        $job=$this->job($id);$editable=$this->canConfigure($job); $meta=$job['meta']; unset($job['meta'],$job['user_id']);$job['settings_editable']=$editable;
+        $job=$this->job($id);$editable=$this->canConfigure($job); $meta=$job['meta']; unset($job['meta'],$job['user_id']);$job['settings_editable']=$editable;$job['cleanup_finalized']=!empty($job['settings']['cleanup_finalized']);$job['cleanup_policy']=$meta['final_cleanup']['options']??null;
+        $job['selected_sheet']=$meta['prep']['sheet']??$meta['transfer']['sheet']??null;
         $job['sheets']=array_map(static fn($sheet)=>['id'=>$sheet['id'],'name'=>$sheet['name']],$meta['sheets'] ?? []);
         $job['preparation']=['phase'=>$meta['prep']['phase'] ?? 'pending','strings'=>$meta['prep']['string_count'] ?? 0,'records'=>$meta['prep']['row_count'] ?? 0];
         $job['delimiter']=$meta['delimiter'] ?? null;
@@ -561,7 +666,7 @@ class ImportService
         $job['transfer_available']=$this->canExportTransfer($job)&&class_exists(\ZipArchive::class);
         $counts=[];
         foreach ($this->db->rows('SELECT status,COUNT(*) AS qty FROM '.$this->db->table('rateworkimport_rows').' WHERE job_id='.$this->db->q($id).' GROUP BY status') as $row) { $counts[$row['status']]=(int)$row['qty']; }
-        $job['counts']=$counts;$job['options_editable']=!in_array($job['status'],['uploaded','preparing','validating'],true)&&($editable||($counts['action_required']??0)>0||($counts['error']??0)>0);
+        $job['counts']=$counts;$job['options_editable']=!$job['cleanup_finalized']&&!in_array($job['status'],['uploaded','preparing','validating'],true)&&($editable||($counts['action_required']??0)>0||($counts['error']??0)>0);
         $job['media_progress']=$meta['media_progress']??['total'=>0,'done'=>0];
         $job['run_scope']=$meta['run_scope'] ?? 'all';
         $job['has_run']=isset($meta['run_scope'])||!empty($meta['import_started']);
@@ -579,6 +684,7 @@ class ImportService
             $job['actions']['publish']=(bool)$this->db->value('SELECT COUNT(*) FROM '.$this->db->table('rateworkimport_rows').' WHERE job_id='.$this->db->q($id)." AND article_id>0 AND status IN ('created','updated','action_error')");
             $job['actions']['rollback']=(bool)$this->db->value('SELECT COUNT(*) FROM '.$this->db->table('rateworkimport_rows').' WHERE job_id='.$this->db->q($id)." AND article_id>0 AND status IN ('created','updated','action_error') AND JSON_EXTRACT(payload,'$.undo.after') IS NOT NULL");
         }
+        if($job['cleanup_finalized']){$job['actions']['publish']=false;$job['runnable']=['create'=>0,'update'=>0,'all'=>0];}
         $job['job_action']=$meta['job_action']??null;
         $job['validated_count']=(int)$this->db->value('SELECT COUNT(*) FROM '.$this->db->table('rateworkimport_rows').' WHERE job_id='.$this->db->q($id).' AND id<='.(int)$job['validation_cursor']);
         $where=$this->resultFilterSql($filter);$filterCounts=[];
@@ -601,13 +707,14 @@ class ImportService
     }
     private function canConfigure(array $job): bool
     {
-        if (!in_array($job['status'],['staged','configured','validated'],true) || !empty($job['meta']['import_started'])) { return false; }
+        if (!empty($job['settings']['cleanup_finalized']) || !in_array($job['status'],['staged','configured','validated'],true) || !empty($job['meta']['import_started'])) { return false; }
         if ($this->db->value('SELECT COUNT(*) FROM '.$this->db->table('rateworkimport_rows').' WHERE job_id='.$this->db->q($job['id'])." AND (article_id>0 OR status IN ('created','updated','creating','incomplete','import_error') OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(payload,'$.update_started')),'false')='true')")) { return false; }
         return !(int)$this->db->value('SELECT COUNT(*) FROM '.$this->db->table('rateworkimport_keys').' WHERE job_id='.$this->db->q($job['id']));
     }
     private function rowSummary(array $row,array $settings): array
     {
-        $plan=json_decode($row['payload'],true) ?: [];$raw=json_decode($row['raw_data'] ?? '[]',true) ?: [];$mapped=[];
+        $plan=json_decode($row['payload'],true) ?: [];
+        if(isset($plan['cleanup_summary']))return $plan['cleanup_summary'];$raw=json_decode($row['raw_data'] ?? '[]',true) ?: [];$mapped=[];
         $mapped=RowPlanner::mappedValues($raw,$settings,true);
         $action=$plan['action'] ?? '';$changes=[];
         $rolledBack=($row['status']??'')==='rolled_back';
@@ -732,6 +839,10 @@ class ImportService
         return [PrivateFiles::path($id,$job['format']),$meta];
     }
 
+    public function prepareTransfer(string $id,int $revision):array
+    {
+        return $this->db->withLock(function()use($id,$revision){$job=$this->job($id);if((int)$job['revision']!==$revision||!$this->canExportTransfer($job))throw new \RuntimeException('Validate the job and refresh its status before preparing transfer media.',409);return ['transfer'=>(new TransferMedia($this->db))->prepare($job)];});
+    }
     public function downloadTransfer(string $id,int $revision): void
     {
         $job=$this->job($id);
@@ -774,7 +885,7 @@ class ImportService
         ];
         $destination=PrivateFiles::path(bin2hex(random_bytes(16)),'zip');
         try{
-            TransferPackage::write($destination,$source,$manifest);
+            TransferPackage::write($destination,$source,$manifest,(new TransferMedia($this->db))->ready($job));
             $app=Factory::getApplication();
             $app->setHeader('Content-Type','application/zip',true);
             $app->setHeader('Content-Disposition','attachment; filename="ratework-transfer-'.$id.'.zip"',true);
@@ -783,15 +894,20 @@ class ImportService
         }finally{ if(is_file($destination))@unlink($destination); }
     }
 
-    public function uploadTransfer(?array $file,bool $confirmIds,bool $saveJob): array
+    public function uploadTransfer(?array $file,bool $confirmIds,bool $saveJob=false,?string $uploadToken=null): array
+    {
+        if($uploadToken!==null)return $this->db->withLock(function()use($file,$confirmIds,$saveJob,$uploadToken){$this->assertUploadTicket($uploadToken);return $this->uploadTransferSource($file,$confirmIds,$saveJob,$uploadToken);});
+        return $this->db->withLock(fn()=>$this->uploadTransferSource($file,$confirmIds,$saveJob));
+    }
+    private function uploadTransferSource(?array $file,bool $confirmIds,bool $saveJob,?string $uploadToken=null): array
     {
         $this->verifyUpload($file);
-        $id=bin2hex(random_bytes(16));
+        $id=$uploadToken??bin2hex(random_bytes(16));
         $manifest=TransferPackage::unpack($file['tmp_name'],$id,fn(array $package)=>$this->transferSettings($package,$confirmIds));
         return $this->registerSource($id,$manifest['format'],$manifest['filename'],
             is_string($manifest['delimiter']??null)?$manifest['delimiter']:'auto',$saveJob,[
                 'sheet'=>$manifest['sheet'],'headers'=>$manifest['headers'],'settings'=>$manifest['settings'],
-            ]);
+            ],$uploadToken!==null);
     }
 
     private function transferSettings(array $package,bool $confirmIds): array
@@ -839,7 +955,7 @@ class ImportService
         if(!$transfer&&in_array($job['status'],['configured','validating','validated'],true))return $this->status($id);
         if(!$transfer||$job['status']!=='staged')throw new \RuntimeException('Prepare the transfer source first.',409);
         if($job['headers']!==$transfer['headers'])throw new \RuntimeException('Prepared column headers do not match the transfer package.');
-        return $this->configure($id,$transfer['settings'],$revision);
+        return $this->configure($id,array_replace($transfer['settings'],($transfer['settings']['media_source']??'url')==='upload'?['media_upload_id'=>$id]:[]),$revision);
     }
 
     public function downloadReport(string $id,string $filter='all'): void

@@ -86,12 +86,12 @@ class RowPlanner
                 if ($field['type']==='integer' && $value!=='' && !preg_match('/^-?\d+$/D',$value)) { throw new \RuntimeException('Неверное целое число: '.$name); }
                 if ($field['type']==='decimal' && $value!=='' && !preg_match('/^-?\d+(?:\.\d+)?$/D',$value)) { throw new \RuntimeException('Неверное число: '.$name); }
                 if ($field['type']==='email' && $value!=='' && !filter_var($value,FILTER_VALIDATE_EMAIL)) { throw new \RuntimeException('Неверный email: '.$name); }
-                if ($field['type']==='website' && $value!=='') { $url=preg_match('~^https?://~i',$value)?$value:'https://'.$value; if (!filter_var($url,FILTER_VALIDATE_URL) || !preg_match('~^https?://~i',$url)) { throw new \RuntimeException('Неверный адрес сайта: '.$name); } }
+                if ($field['type']==='website' && $value!=='' && !WebsiteUrl::valid($value)) { throw new \RuntimeException('Неверный адрес сайта: '.$name); }
                 if ($field['type']==='date' && $value!=='') { $date=$this->date($value,false); if (substr($date,11)!=='00:00:00') { throw new \RuntimeException('Поле даты не должно содержать время: '.$name); } $value=substr($date,0,10); }
                 $allowHtml=in_array($field['type'],['text','textarea'],true) && !empty($field['params']['allow_html']);
                 $custom[$name]=$allowHtml?$this->html($value):strip_tags($value);
                 if ($value==='' && in_array($field['type'],['integer','decimal','date'],true)) { $custom[$name]=null; }
-                if (($field['params']['valid_regex'] ?? '')!=='' && $custom[$name]!=='') { $this->regex($custom[$name],(string)$field['params']['valid_regex'],$name); }
+                if (($field['params']['valid_regex'] ?? '')!=='' && $custom[$name]!=='') { $this->regex($custom[$name],(string)$field['params']['valid_regex'],$name,$field['type']==='website'); }
             } else { throw new \RuntimeException('Неподдерживаемый тип поля: '.$name.' / '.$field['type']); }
             if ((int)$field['maxlength']>0 && mb_strlen((string)$custom[$name])>(int)$field['maxlength']) { throw new \RuntimeException('Превышена длина поля: '.$name); }
         }
@@ -111,7 +111,7 @@ class RowPlanner
         if (strlen($source)>500) { throw new \RuntimeException('Внешний ключ слишком длинный.'); }
         $sourceFingerprint=$source!==''?hash('sha256','source:'.$settings['source_namespace'].'\0'.$source):'';
         if ($sourceFingerprint!=='') { $keys[]=$sourceFingerprint; }
-        $media=array_intersect_key($data,array_flip(Catalog::MEDIA))?(new MediaPlanner($this->db))->plan(array_replace($data,['title'=>$title]),(int)($settings['_update_id']??0),$settings['media_filename']??'keep',$settings['media_action']??'default',!empty($settings['media_main']),$marker):[];
+        $media=array_intersect_key($data,array_flip(Catalog::MEDIA))?(new MediaPlanner($this->db))->plan(array_replace($data,['title'=>$title]),(int)($settings['_update_id']??0),$settings['media_filename']??'keep',$settings['media_action']??'default',!empty($settings['media_main']),$marker,$settings['media_source']??'url',($settings['media_source']??'url')==='upload'?($settings['media_upload_id']??$jobId):($settings['media_folder']??''),$settings['media_bundle_map']??[]):[];
         return ['media'=>$media,'action'=>'create','skip'=>false,'article'=>$article,'custom'=>$custom,'custom_explicit'=>$explicit,'new_options'=>$newOptions,'skipped_values'=>$skippedFields,'skipped_option_values'=>$skippedOptionValues,'fingerprint'=>$fingerprint,'source_fingerprint'=>$sourceFingerprint,'keys'=>$keys,'marker'=>$marker];
     }
     public function resolveOption(array $field,string $source,array $settings): array
@@ -240,8 +240,9 @@ class RowPlanner
         $filter=InputFilter::getInstance(['p','br','strong','b','em','i','u','ul','ol','li','a','h2','h3','h4','blockquote','table','thead','tbody','tr','td','th','span'],['href','title','target','rel','colspan','rowspan'],0,0,1);
         return ComponentHelper::filterText($filter->clean($value,'HTML'));
     }
-    private function regex(string $value,string $pattern,string $name): void
+    private function regex(string $value,string $pattern,string $name,bool $website=false): void
     {
+        if($website&&$pattern==='FILTER_VALIDATE_URL'){if(!WebsiteUrl::valid($value))throw new \RuntimeException('Не пройдена проверка поля: '.$name);return;}
         $filters=['FILTER_VALIDATE_INT'=>FILTER_VALIDATE_INT,'FILTER_VALIDATE_FLOAT'=>FILTER_VALIDATE_FLOAT,'FILTER_VALIDATE_EMAIL'=>FILTER_VALIDATE_EMAIL,'FILTER_VALIDATE_URL'=>FILTER_VALIDATE_URL];
         if (isset($filters[$pattern])) { if (filter_var($value,$filters[$pattern])===false) { throw new \RuntimeException('Не пройдена проверка поля: '.$name); } return; }
         if (strlen($value)>100000 || strlen($pattern)>4000) { throw new \RuntimeException('Превышен размер regex-проверки: '.$name); }

@@ -6,16 +6,16 @@
     <element>com_rateworkimport</element>
     <type>component</type>
     <client>administrator</client>
-    <version>1.0.6</version>
-    <infourl>https://github.com/TommiLin/ListingBridge-CSV-XLSX-Import-for-JReviews/releases/tag/v1.0.6</infourl>
+    <version>1.0.7</version>
+    <infourl>https://github.com/TommiLin/ListingBridge-CSV-XLSX-Import-for-JReviews/releases/tag/v1.0.7</infourl>
     <downloads>
-      <downloadurl type="full" format="zip">https://github.com/TommiLin/ListingBridge-CSV-XLSX-Import-for-JReviews/releases/download/v1.0.6/listingbridge-1.0.6.zip</downloadurl>
+      <downloadurl type="full" format="zip">https://github.com/TommiLin/ListingBridge-CSV-XLSX-Import-for-JReviews/releases/download/v1.0.7/listingbridge-1.0.7.zip</downloadurl>
     </downloads>
     <tags>
       <tag>stable</tag>
     </tags>
     <targetplatform name="joomla" version="(5|6)\..*" />
     <php_minimum>8.1.0</php_minimum>
-    <sha256>e64983e290554b1933f8ba55f445763d19f4720ed3a4b11e0761df5ac49c02b3</sha256>
+    <sha256>48d114f31fcbf096d93fdc9006cd135130b90ae58054d9f372cf7fa9f0cd30c6</sha256>
   </update>
 </updates>

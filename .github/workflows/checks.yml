@@ -1,53 +1,164 @@
 name: ListingBridge checks
+
 on:
+
   pull_request:
+
   push:
+
     branches: [main, master]
+
   workflow_dispatch:
+
 permissions:
+
   contents: read
+
 concurrency:
+
   group: listingbridge-checks-${{ github.event.pull_request.number || github.ref }}
+
   cancel-in-progress: true
+
 jobs:
+
   validate:
+
     name: Validate and build
+
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.1', '8.2', '8.3', '8.4', '8.5']
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 15
+
+    steps:
+
+      - uses: actions/checkout@v7.0.1
+
+        with:
+
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@v2
+
+        with:
+
+          php-version: ${{ matrix.php }}
+
+          extensions: mbstring, zip, simplexml, pdo_sqlite, gd, fileinfo
+
+      - uses: actions/setup-node@v7.1.0
+
+        with:
+
+          node-version: '22'
+
+      - uses: actions/setup-python@v7.1.0
+
+        with:
+
+          python-version: '3.x'
+
+      - name: PHP syntax
+
+        run: find component tests-component tests -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Importer regression tests
+
+        run: php tests-component/cli.php component/admin
+
+      - name: Registry and API tests
+
+        run: |
+
+          php tests/registry.test.php
+
+          php tests/controller.test.php
+
+          php tests/update-status.test.php
+
+          php tests/update-api.test.php
+          php tests/update-link.test.php
+          php tests/asset-version.test.php
+          php tests/media-cleanup.test.php
+          php tests/update-recovery.test.php
+          php tests/staging.test.php
+          php tests/sheet-prepare.test.php
+          php tests/debug-log.test.php
+          php tests/settings-api.test.php
+          php tests/category-catalog.test.php
+          php tests/category-assets.test.php
+          php tests/purge.test.php
+          php tests/purge-gateway.test.php
+          php tests/maintenance.test.php
+          php tests/storage.test.php
+          php tests/website-url.test.php
+          php tests/local-images.test.php
+          php tests/durable-storage.test.php
+          php tests/transfer-media.test.php
+          php tests/scheduled-cleanup.test.php
+          php tests/update-preferences.test.php
+          php tests/diagnostic-errors.test.php
+          php tests/installer-services.test.php
+
+      - name: JavaScript syntax and regression tests
+
+        run: |
+
+          node --check component/media/js/dashboard.js
+
+          node --check tests-component/media/js/tests.js
+
+          node tests/dashboard.test.cjs component/media/js/dashboard.js
+
+          node tests/update-badge.test.cjs component/media/js/dashboard.js
+          node tests/progress.test.cjs component/media/js/dashboard.js
+          node tests/cancel-cleanup.test.cjs
+          node tests/retry.test.cjs
+          node tests/sheet-choice.test.cjs
+          node tests/settings.test.cjs
+          node tests/categories.test.cjs
+          node tests/transfer-ui.test.cjs
+
+
+      - name: Build installer packages and update feeds
+
+        run: python tools/build.py
+
+      - uses: actions/upload-artifact@v7.0.2
+
+        with:
+
+          name: listingbridge-checked-packages
+
+          path: dist/*
+
+
+  browser:
+    name: Actual-template browser checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: mbstring, zip, simplexml
-      - uses: actions/setup-node@v4
+          extensions: pdo_sqlite
+      - uses: actions/setup-node@v7.1.0
         with:
           node-version: '22'
-      - uses: actions/setup-python@v5
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+        env:
+          LB_BROWSER_OUTPUT: .browser-results
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
         with:
-          python-version: '3.x'
-      - name: PHP syntax
-        run: find component tests-component tests -name '*.php' -print0 | xargs -0 -n1 php -l
-      - name: Importer regression tests
-        run: php tests-component/cli.php component/admin
-      - name: Registry and API tests
-        run: |
-          php tests/registry.test.php
-          php tests/controller.test.php
-          php tests/update-status.test.php
-          php tests/update-api.test.php
-      - name: JavaScript syntax and regression tests
-        run: |
-          node --check component/media/js/dashboard.js
-          node --check tests-component/media/js/tests.js
-          node tests/dashboard.test.cjs component/media/js/dashboard.js
-          node tests/update-badge.test.cjs component/media/js/dashboard.js
-          node tests/progress.test.cjs component/media/js/dashboard.js
-      - name: Build installer packages and update feeds
-        run: python tools/build.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: listingbridge-checked-packages
-          path: dist/*
+          name: listingbridge-browser-results
+          path: .browser-results

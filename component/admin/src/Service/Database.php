@@ -13,10 +13,10 @@ class Database
     public function __construct() { $this->driver = Factory::getContainer()->get(\Joomla\Database\DatabaseInterface::class); }
     public function table(string $name): string { return $this->driver->quoteName($this->driver->getPrefix().$name); }
     public function q($value): string { return $value === null ? 'NULL' : $this->driver->quote((string)$value); }
-    public function exec(string $sql): void { $this->driver->setQuery($sql)->execute(); }
-    public function rows(string $sql): array { return $this->driver->setQuery($sql)->loadAssocList() ?: []; }
-    public function row(string $sql): ?array { return $this->driver->setQuery($sql)->loadAssoc() ?: null; }
-    public function value(string $sql) { return $this->driver->setQuery($sql)->loadResult(); }
+    public function exec(string $sql): void { $start=microtime(true);try{$this->driver->setQuery($sql)->execute();}finally{DebugLog::write('db.query',['sql'=>$sql,'duration_ms'=>(int)((microtime(true)-$start)*1000)]);} }
+    public function rows(string $sql): array { $start=microtime(true);try{return $this->driver->setQuery($sql)->loadAssocList() ?: [];}finally{DebugLog::write('db.query',['sql'=>$sql,'duration_ms'=>(int)((microtime(true)-$start)*1000)]);} }
+    public function row(string $sql): ?array { $start=microtime(true);try{return $this->driver->setQuery($sql)->loadAssoc() ?: null;}finally{DebugLog::write('db.query',['sql'=>$sql,'duration_ms'=>(int)((microtime(true)-$start)*1000)]);} }
+    public function value(string $sql) { $start=microtime(true);try{return $this->driver->setQuery($sql)->loadResult();}finally{DebugLog::write('db.query',['sql'=>$sql,'duration_ms'=>(int)((microtime(true)-$start)*1000)]);} }
     public function insert(string $table, array $data): int
     {
         $cols = array_map([$this->driver, 'quoteName'], array_keys($data));
@@ -93,8 +93,8 @@ class Database
     public function withLock(callable $fn)
     {
         $name='rateworkimport:'.substr(hash('sha256', JPATH_ROOT.'|'.$this->driver->getPrefix()),0,45);
-        if ((int)$this->value('SELECT GET_LOCK('.$this->q($name).',0)')!==1) { throw new \RuntimeException('Другое задание сейчас выполняется. Повторите запрос.',409); }
-        try { return $fn(); } finally { $this->value('SELECT RELEASE_LOCK('.$this->q($name).')'); }
+        if ((int)$this->value('SELECT GET_LOCK('.$this->q($name).',5)')!==1) { throw new \RuntimeException('Другое задание сейчас выполняется. Повторите запрос.',409); }
+        try { PurgeService::assertIdle();return $fn(); } finally { $this->value('SELECT RELEASE_LOCK('.$this->q($name).')'); }
     }
     public function completeJReviewsRow(string $table, array $values): array
     {

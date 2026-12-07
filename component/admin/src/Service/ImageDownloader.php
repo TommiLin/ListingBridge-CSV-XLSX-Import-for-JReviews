@@ -26,8 +26,10 @@ class ImageDownloader
     }
     public static function assertAvailable(): void
     {
-        if(!function_exists('curl_init')||!function_exists('imagecreatefromstring')||!class_exists(\finfo::class))throw new \RuntimeException('Для импорта изображений нужны PHP cURL, GD и fileinfo.');
+        self::assertProcessingAvailable();
+        if(!function_exists('curl_init'))throw new \RuntimeException('Для импорта изображений нужны PHP cURL, GD и fileinfo.');
     }
+    public static function assertProcessingAvailable():void{if(!function_exists('imagecreatefromstring')||!class_exists(\finfo::class))throw new \RuntimeException('Image import requires PHP GD and fileinfo.');}
     protected function addresses(string $host): array
     {
         $host=trim($host,'[]');
@@ -49,7 +51,7 @@ class ImageDownloader
     {
         $parts=self::validateUrl($url);$host=trim($parts['host'],'[]');$port=$parts['port']??(strtolower($parts['scheme'])==='https'?443:80);$bytes=0;$headers=[];$ch=curl_init($url);
         try {
-            curl_setopt_array($ch,[CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROXY=>'',CURLOPT_CONNECTTIMEOUT=>8,CURLOPT_TIMEOUT=>20,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_PROTOCOLS=>CURLPROTO_HTTP|CURLPROTO_HTTPS,CURLOPT_USERAGENT=>'ListingBridge/1.0.6',CURLOPT_RESOLVE=>filter_var($host,FILTER_VALIDATE_IP)?[]:[$host.':'.$port.':'.(str_contains($ip,':')?'['.$ip.']':$ip)],CURLOPT_WRITEFUNCTION=>static function($ch,$chunk)use($file,&$bytes){$bytes+=strlen($chunk);if($bytes>self::MAX_BYTES)return 0;return fwrite($file,$chunk);},CURLOPT_HEADERFUNCTION=>static function($ch,$line)use(&$headers){if(str_contains($line,':')){[$key,$value]=explode(':',$line,2);$headers[strtolower(trim($key))]=trim($value);}return strlen($line);}]);
+            curl_setopt_array($ch,[CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROXY=>'',CURLOPT_CONNECTTIMEOUT=>8,CURLOPT_TIMEOUT=>20,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_PROTOCOLS=>CURLPROTO_HTTP|CURLPROTO_HTTPS,CURLOPT_USERAGENT=>'ListingBridge/1.0.7',CURLOPT_RESOLVE=>filter_var($host,FILTER_VALIDATE_IP)?[]:[$host.':'.$port.':'.(str_contains($ip,':')?'['.$ip.']':$ip)],CURLOPT_WRITEFUNCTION=>static function($ch,$chunk)use($file,&$bytes){$bytes+=strlen($chunk);if($bytes>self::MAX_BYTES)return 0;return fwrite($file,$chunk);},CURLOPT_HEADERFUNCTION=>static function($ch,$line)use(&$headers){if(str_contains($line,':')){[$key,$value]=explode(':',$line,2);$headers[strtolower(trim($key))]=trim($value);}return strlen($line);}]);
             if(curl_exec($ch)===false)throw new \RuntimeException($bytes>self::MAX_BYTES?'Медиа: изображение больше 20 МБ.':'Медиа: не удалось скачать изображение: '.curl_error($ch));
             return ['code'=>(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE),'location'=>$headers['location']??''];
         }finally{curl_close($ch);}
@@ -75,6 +77,21 @@ class ImageDownloader
                 $url=self::redirectUrl($url,$response['location']);
             }
             if(!$complete)throw new \RuntimeException('Медиа: слишком много перенаправлений.');
+            return $this->process($file);
+        }catch(\Throwable $e){if(is_resource($file))fclose($file);throw $e;}
+    }
+    public function local(string $path,string $expectedHash):array
+    {
+        self::assertProcessingAvailable();$input=fopen($path,'rb');$file=tmpfile();if(!$input||!$file){if(is_resource($input))fclose($input);if(is_resource($file))fclose($file);throw new \RuntimeException('Could not read local image.');}
+        try{$copied=stream_copy_to_stream($input,$file,self::MAX_BYTES+1);if(!$copied||$copied>self::MAX_BYTES)throw new \RuntimeException('Local image must be non-empty and at most 20 MiB.');$temporary=stream_get_meta_data($file)['uri'];if(!hash_equals($expectedHash,hash_file('sha256',$temporary)))throw new \RuntimeException('Local image changed after validation. Revalidate the job.');return $this->process($file);}catch(\Throwable $error){if(is_resource($file))fclose($file);throw $error;}finally{fclose($input);}
+    }
+    public function fromStream($input):array
+    {
+        $file=tmpfile();if(!$file)throw new \RuntimeException('Could not create an image snapshot.');try{$copied=stream_copy_to_stream($input,$file,self::MAX_BYTES+1);if(!$copied||$copied>self::MAX_BYTES)throw new \RuntimeException('Image snapshot exceeds 20 MiB.');return $this->process($file);}catch(\Throwable $error){if(is_resource($file))fclose($file);throw $error;}
+    }
+    private function process($file):array
+    {
+        self::assertProcessingAvailable();try{
             if(fstat($file)['size']>self::MAX_BYTES)throw new \RuntimeException('Медиа: изображение больше 20 МБ.');
             $path=stream_get_meta_data($file)['uri'];$info=@getimagesize($path);$mime=(new \finfo(FILEINFO_MIME_TYPE))->file($path);
             $extensions=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'];
@@ -87,6 +104,7 @@ class ImageDownloader
             try{imagesavealpha($image,true);$ok=match($mime){'image/jpeg'=>imagejpeg($image,$clean,90),'image/png'=>imagepng($image,$clean,6),'image/webp'=>function_exists('imagewebp')&&imagewebp($image,$clean,90)};if(!$ok||fstat($clean)['size']>self::MAX_BYTES)throw new \RuntimeException('Медиа: не удалось сохранить обработанное изображение.');}catch(\Throwable $e){fclose($clean);throw $e;}finally{imagedestroy($image);}
             fclose($file);$file=$clean;rewind($file);
             return ['handle'=>$file,'path'=>stream_get_meta_data($file)['uri'],'extension'=>$extensions[$mime],'mime'=>$mime,'width'=>$info[0],'height'=>$info[1],'size'=>fstat($file)['size']];
-        }catch(\Throwable $e){if(is_resource($file))fclose($file);throw $e;}
+        }catch(\Throwable $error){if(is_resource($file))fclose($file);throw $error;}
     }
+
 }

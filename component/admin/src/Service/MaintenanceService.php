@@ -1,0 +1,90 @@
+<?php
+namespace Ratework\Component\Rateworkimport\Administrator\Service;
+
+/** Bounded startup housekeeping; never touches listings or media storage. */
+class MaintenanceService
+{
+    public function __construct(private Database $db,private int $user){}
+    public static function sourceRequired(Database $db,string $id):bool
+    {
+        $map=[];foreach($db->rows('SELECT id,status,settings,meta FROM '.$db->table('rateworkimport_jobs')) as $job){$job['settings']=json_decode($job['settings'],true)?:[];$job['meta']=json_decode($job['meta'],true)?:[];$map[$job['id']]=$job;}
+        foreach($map as $job){$live=(!in_array($job['status'],['archived','cancelled'],true)&&($job['meta']['transfer_bundle']['active_until']??0)>time())||!in_array($job['status'],['finished','archived','cancelled'],true)||(!in_array($job['status'],['archived','cancelled'],true)&&(!empty($job['settings']['save_job'])||!empty($job['settings']['keep_rollback'])));if(!$live)continue;$seen=[];while(!empty($job['meta']['repeat_of'])){$parent=$job['meta']['repeat_of'];if($parent===$id)return true;if(isset($seen[$parent])||!isset($map[$parent]))break;$seen[$parent]=true;$job=$map[$parent];}}
+        return false;
+    }
+    public function run(string $mode='garbage',bool $confirmed=false):array
+    {
+        if(!in_array($mode,['garbage','jobs','all'],true))throw new \RuntimeException('Invalid cleanup mode.',400);
+        if($mode!=='garbage'&&!$confirmed)throw new \RuntimeException('Explicit cleanup confirmation is required.',400);
+        return $this->db->withLock(function()use($mode){
+            if($mode!=='garbage'){
+                // Cancel every job before deleting recovery data, so other tabs cannot resume it.
+                $this->db->exec("UPDATE ".$this->db->table('rateworkimport_jobs')." SET status='cancelled'");
+            }
+            $report=['jobs'=>0,'rows'=>0,'files'=>0,'bytes'=>0,'more'=>false];$started=microtime(true);
+            $jobs=$this->db->rows('SELECT id,user_id,status,format,settings,meta,modified FROM '.$this->db->table('rateworkimport_jobs').' ORDER BY modified,id');$map=[];$protected=[];
+            foreach($jobs as $job){$job['settings']=json_decode($job['settings'],true)?:[];$job['meta']=json_decode($job['meta'],true)?:[];$map[$job['id']]=$job;}
+            foreach($map as $job){
+                $live=(!in_array($job['status'],['archived','cancelled'],true)&&($job['meta']['transfer_bundle']['active_until']??0)>time())||!in_array($job['status'],['finished','finished_errors','archived','cancelled'],true)||(!in_array($job['status'],['archived','cancelled'],true)&&(!empty($job['settings']['save_job'])||!empty($job['settings']['keep_rollback'])))||$job['status']==='finished_errors';
+                if(!$live)continue;$seen=[];while(!empty($job['meta']['repeat_of'])){$parent=$job['meta']['repeat_of'];if(isset($seen[$parent]))break;$seen[$parent]=true;$protected[$parent]=true;if(!isset($map[$parent]))break;$job=$map[$parent];}
+            }
+            foreach($map as $id=>$job){
+                if($mode==='garbage'&&$this->user!==0&&(int)$job['user_id']!==$this->user)continue;
+                if(!in_array($job['status'],['archived','cancelled'],true)&&($job['meta']['transfer_bundle']['active_until']??0)>time())continue;
+                $expired=$job['status']==='uploading'&&strtotime($job['modified'].' UTC')<time()-86400;
+                $eligible=in_array($job['status'],['archived','cancelled'],true)||$expired||($job['status']==='finished'&&empty($job['settings']['save_job'])&&empty($job['settings']['keep_rollback']));
+                if($this->user===0&&$job['status']==='finished'&&strtotime($job['modified'].' UTC')>time()-86400)continue;
+                if(!$eligible||($job['status']==='archived'&&isset($protected[$id])&&!empty($job['meta']['housekeeping_complete'])))continue;
+                $rows=$this->db->rows('SELECT id FROM '.$this->db->table('rateworkimport_rows').' WHERE job_id='.$this->db->q($id).' ORDER BY id LIMIT 100');
+                foreach($rows as $row){$this->db->exec('DELETE FROM '.$this->db->table('rateworkimport_rows').' WHERE id='.(int)$row['id'].' AND job_id='.$this->db->q($id));$report['rows']++;}
+                if(count($rows)===100){$report['more']=true;return $report;}
+                $files=PrivateFiles::purge($id,isset($protected[$id])?$job['format']:null);$report['files']+=$files['files'];$report['bytes']+=$files['bytes'];
+                if(!empty($files['pending'])){$report['more']=true;return $report;}
+                if($files['errors']){$report['errors']=$files['errors'];return $report;}
+                $this->db->exec('DELETE FROM '.$this->db->table('rateworkimport_keys').' WHERE job_id='.$this->db->q($id).' AND article_id=0');
+                $this->db->update('rateworkimport_keys',['status'=>'created'],'job_id='.$this->db->q($id)." AND article_id>0 AND status<>'rolled_back'");
+                if(isset($protected[$id])){$this->db->update('rateworkimport_jobs',['status'=>'archived','filename'=>'','headers'=>'[]','settings'=>'{}','meta'=>ImportService::json(array_intersect_key($job['meta'],array_flip(['repeat_of','delimiter','prep','sheets','styles','date1904','source_size']))+['housekeeping_complete'=>true]),'total'=>0],'id='.$this->db->q($id));}
+                else{$this->db->exec('DELETE FROM '.$this->db->table('rateworkimport_jobs').' WHERE id='.$this->db->q($id));unset($map[$id]);}
+                $report['jobs']++;if($report['jobs']>=10||microtime(true)-$started>2){$report['more']=true;return $report;}
+            }
+            // Sweep only exact known filenames, after a grace period and a fresh DB check.
+            $dir=PrivateFiles::directory();$seenFiles=0;
+            foreach(scandir($dir)?:[] as $name){
+                if(microtime(true)-$started>3){$report['more']=true;break;}
+                if(preg_match('/^([a-f0-9]{32})\.(?:media|bundle)$/D',$name,$collection)&&is_dir($dir.'/'.$name)&&!is_link($dir.'/'.$name)&&!$this->db->value('SELECT id FROM '.$this->db->table('rateworkimport_jobs').' WHERE id='.$this->db->q($collection[1]))){$files=PrivateFiles::purge($collection[1]);$report['files']+=$files['files'];$report['bytes']+=$files['bytes'];if($files['errors']){$report['errors']=$files['errors'];return $report;}if(!empty($files['pending'])){$report['more']=true;return $report;}continue;}
+                if(!preg_match('/^([a-f0-9]{32})\.(csv|xlsx|sheet\.xml|strings\.xml|strings\.bin|strings\.idx|zip)$/D',$name,$m))continue;
+                $path=$dir.'/'.$name;if(is_link($path)||!is_file($path)||($mode==='garbage'&&filemtime($path)>time()-86400))continue;
+                if($this->db->value('SELECT id FROM '.$this->db->table('rateworkimport_jobs').' WHERE id='.$this->db->q($m[1])))continue;
+                $bytes=filesize($path);if(@unlink($path)){$report['files']++;$report['bytes']+=$bytes;}else{$report['errors'][]='Could not remove stale temporary file.';return $report;}if(++$seenFiles>=100){$report['more']=true;break;}
+            }
+            if(!is_file($dir.'/listingbridge-purge-active.json'))foreach(scandir($dir)?:[] as $name){
+                $path=$dir.'/'.$name;if(is_link($path)||!is_file($path)||($mode==='garbage'&&filemtime($path)>time()-86400))continue;
+                if(preg_match('/^(?:[a-f0-9]{32}\.purge\.json|listingbridge-purge-active\.json)(?:\.bak)?\.[a-f0-9]{16}\.tmp$/D',$name)){$size=(int)filesize($path);if(@unlink($path)){$report['files']++;$report['bytes']+=$size;}continue;}
+                if(str_ends_with($name,'.bak')&&!is_file(substr($path,0,-4))){
+                    $backup=json_decode(file_get_contents($path),true);$known=$name==='listingbridge-purge-active.json.bak'||preg_match('/^[a-f0-9]{32}\.purge\.json\.bak$/D',$name);
+                    if($known&&($name==='listingbridge-purge-active.json.bak'||in_array($backup['phase']??'',($mode==='garbage'?['complete','stopped']:['preview','complete','stopped']),true))){$size=(int)filesize($path);if(@unlink($path)){$report['files']++;$report['bytes']+=$size;}}continue;
+                }
+                if(!preg_match('/^[a-f0-9]{32}\.purge\.json$/D',$name))continue;$state=json_decode(file_get_contents($path),true);
+                if(!is_array($state)||!in_array($state['phase']??'',($mode==='garbage'?['complete','stopped']:['preview','complete','stopped']),true))continue;
+                foreach([$path,$path.'.bak'] as $stateFile)if(is_file($stateFile)&&!is_link($stateFile)){$size=(int)filesize($stateFile);if(@unlink($stateFile)){$report['files']++;$report['bytes']+=$size;}}
+            }
+            $level=(new AppSettings($this->db))->get()['log_level'];
+            if($level!=='progressive')foreach(DebugLog::files() as $path){
+                $name=basename($path);$system=$name==='listingbridge-debug.jsonl';$id=substr($name,0,32);
+                $job=$map[$id]??null;if($level!=='off'&&!$system&&$job&&!in_array($job['status'],['finished','archived','cancelled'],true))continue;
+                $handle=fopen($path,'r+b');if(!$handle)continue;
+                try{if(flock($handle,LOCK_EX|LOCK_NB)){$size=(int)fstat($handle)['size'];if(ftruncate($handle,0))$report['bytes']+=$size;flock($handle,LOCK_UN);}}finally{fclose($handle);}
+                clearstatcache(true,$path);if(is_file($path)&&filesize($path)===0&&!is_link($path)&&unlink($path))$report['files']++;
+            }
+            if($mode==='all'){
+                foreach(['rows','keys','profiles'] as $table){
+                    $key=$table==='keys'?'fingerprint':'id';
+                    $ids=$this->db->rows('SELECT '.$key.' FROM '.$this->db->table('rateworkimport_'.$table).' ORDER BY '.$key.' LIMIT 100');
+                    foreach($ids as $row){$this->db->exec('DELETE FROM '.$this->db->table('rateworkimport_'.$table).' WHERE '.$key.'='.$this->db->q((string)$row[$key]));$report['rows']++;}
+                    if(count($ids)===100){$report['more']=true;return $report;}
+                }
+                DebugLog::clear();
+            }
+            return $report;
+        });
+    }
+}

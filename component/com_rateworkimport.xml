@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <extension type="component" method="upgrade">
   <name>COM_RATEWORKIMPORT</name><author>RateWork</author><creationDate>December 2026</creationDate>
-  <version>1.0.6</version><description>COM_RATEWORKIMPORT_DESCRIPTION</description>
+  <version>1.0.7</version><description>COM_RATEWORKIMPORT_DESCRIPTION</description>
   <license>GNU General Public License version 3 or later</license>
   <namespace path="src">Ratework\Component\Rateworkimport</namespace>
   <scriptfile>script.php</scriptfile>
@@ -9,7 +9,7 @@
   <update><schemas><schemapath type="mysql">sql/updates/mysql</schemapath></schemas></update>
   <administration>
     <menu img="class:upload">COM_RATEWORKIMPORT</menu>
-    <files folder="admin"><folder>services</folder><folder>src</folder><folder>tmpl</folder><folder>sql</folder><filename>access.xml</filename><filename>config.xml</filename></files>
+    <files folder="admin"><folder>task-plugin</folder><folder>services</folder><folder>src</folder><folder>tmpl</folder><folder>sql</folder><filename>access.xml</filename><filename>config.xml</filename></files>
     <languages folder="admin/language"><language tag="en-GB">en-GB/com_rateworkimport.ini</language><language tag="en-GB">en-GB/com_rateworkimport.sys.ini</language><language tag="ru-RU">ru-RU/com_rateworkimport.ini</language><language tag="ru-RU">ru-RU/com_rateworkimport.sys.ini</language><language tag="uk-UA">uk-UA/com_rateworkimport.ini</language><language tag="uk-UA">uk-UA/com_rateworkimport.sys.ini</language></languages>
   </administration>
   <media destination="com_rateworkimport" folder="media"><folder>js</folder><folder>css</folder></media>

@@ -1,0 +1,6 @@
+{
+  "name": "listingbridge-development-checks",
+  "private": true,
+  "scripts": {"test:browser": "node tests/browser/run.cjs"},
+  "devDependencies": {"playwright": "1.62.1"}
+}

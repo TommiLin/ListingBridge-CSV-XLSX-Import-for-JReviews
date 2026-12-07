@@ -16,19 +16,20 @@ permissions:
   contents: read
 jobs:
   release:
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: mbstring, zip, simplexml
-      - uses: actions/setup-node@v4
+          extensions: mbstring, zip, simplexml, pdo_sqlite, gd, fileinfo
+      - uses: actions/setup-node@v7.1.0
         with:
           node-version: '22'
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.x'
       - name: PHP syntax
@@ -41,11 +42,45 @@ jobs:
           php tests/controller.test.php
           php tests/update-status.test.php
           php tests/update-api.test.php
+          php tests/update-link.test.php
+          php tests/asset-version.test.php
+          php tests/media-cleanup.test.php
+          php tests/update-recovery.test.php
+          php tests/staging.test.php
+          php tests/sheet-prepare.test.php
+          php tests/debug-log.test.php
+          php tests/settings-api.test.php
+          php tests/category-catalog.test.php
+          php tests/category-assets.test.php
+          php tests/purge.test.php
+          php tests/purge-gateway.test.php
+          php tests/maintenance.test.php
+          php tests/storage.test.php
+          php tests/website-url.test.php
+          php tests/local-images.test.php
+          php tests/durable-storage.test.php
+          php tests/transfer-media.test.php
+          php tests/scheduled-cleanup.test.php
+          php tests/update-preferences.test.php
+          php tests/diagnostic-errors.test.php
+          php tests/installer-services.test.php
           node --check tests-component/media/js/tests.js
       - name: Dashboard regression tests
         run: |
           node tests/dashboard.test.cjs component/media/js/dashboard.js
           node tests/update-badge.test.cjs component/media/js/dashboard.js
+          node tests/progress.test.cjs component/media/js/dashboard.js
+          node tests/cancel-cleanup.test.cjs
+          node tests/retry.test.cjs
+          node tests/sheet-choice.test.cjs
+          node tests/settings.test.cjs
+          node tests/categories.test.cjs
+          node tests/transfer-ui.test.cjs
+      - name: Actual-template browser checks
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npm run test:browser
       - name: Build packages and Joomla update feeds
         run: python tools/build.py
       - name: Resolve release version
@@ -71,11 +106,12 @@ jobs:
           RELEASE_TARGET: ${{ github.sha }}
         run: |
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" dist/* --clobber
+            echo "Release $RELEASE_TAG already exists. Published releases are immutable; use a new version for changed code." >&2
+            exit 1
           else
             gh release create "$RELEASE_TAG" dist/* --target "$RELEASE_TARGET" --title "ListingBridge $RELEASE_TAG" --notes-file RELEASE_NOTES.md
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: listingbridge-release
           path: dist/*
