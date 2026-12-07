@@ -326,3 +326,6 @@ html[data-color-scheme="dark"] .rw-import,html:not([data-color-scheme])[data-bs-
 @media(max-width:600px){.rw-import .rw-settings-dialog{padding:0}.rw-import .rw-settings-heading{padding:10px 12px}.rw-settings-body{padding:0 12px 12px}.rw-settings-tabs{padding:0 6px}.rw-settings-tabs button{padding:10px 7px;font-size:12px}}
 
 @media(max-width:600px){.rw-settings-tabs{display:grid;grid-template-columns:1fr 1fr;overflow:visible}.rw-settings-tabs button{white-space:normal}}
+
+/* Keep transfer actions on one line across platform system fonts. */
+.rw-import .rw-action-menu-body{box-sizing:border-box;width:min(340px,85vw);min-width:min(260px,85vw)}
