@@ -4,7 +4,7 @@ use Joomla\Http\HttpFactory;
 /** Read-only GitHub status. Never installs or downloads extension code. */
 final class UpdateStatus
 {
-    public const VERSION='1.0.7';
+    public const VERSION='1.0.8';
     public const RELEASES_URL='https://github.com/TommiLin/ListingBridge-CSV-XLSX-Import-for-JReviews/releases/latest';
     private const API_URL='https://api.github.com/repos/TommiLin/ListingBridge-CSV-XLSX-Import-for-JReviews/releases/latest';
     private $request;

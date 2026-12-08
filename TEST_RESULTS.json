@@ -1,6 +1,6 @@
 {
-  "version": "1.0.7",
-  "date": "2026-12-06",
+  "version": "1.0.8",
+  "date": "2026-12-08",
   "importer_regression_tests": [
     {
       "name": "Installed importer",
@@ -77,7 +77,7 @@
       "status": "PASS",
       "message": "OK",
       "id": "lb_7f00143239788023",
-      "duration": 6
+      "duration": 3
     },
     {
       "name": "CSV invalid UTF-8 rejected",
@@ -196,7 +196,7 @@
       "status": "PASS",
       "message": "OK",
       "id": "lb_bea21006855e8cb8",
-      "duration": 1
+      "duration": 14
     }
   ],
   "repository_checks": [
@@ -603,7 +603,7 @@
   ],
   "audit_fixes": {
     "status": "PASS",
-    "date": "2026-12-06",
+    "date": "2026-12-08",
     "checks": [
       "Atomic purge state and previous valid checkpoint fallback",
       "Malformed state keeps imports blocked while Settings exposes explicit Stop",

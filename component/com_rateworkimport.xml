@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <extension type="component" method="upgrade">
   <name>COM_RATEWORKIMPORT</name><author>RateWork</author><creationDate>December 2026</creationDate>
-  <version>1.0.7</version><description>COM_RATEWORKIMPORT_DESCRIPTION</description>
+  <version>1.0.8</version><description>COM_RATEWORKIMPORT_DESCRIPTION</description>
   <license>GNU General Public License version 3 or later</license>
   <namespace path="src">Ratework\Component\Rateworkimport</namespace>
   <scriptfile>script.php</scriptfile>
