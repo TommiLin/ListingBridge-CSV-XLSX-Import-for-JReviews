@@ -3,16 +3,15 @@ namespace Ratework\Component\Rateworkimport\Administrator\Service;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Component\ComponentHelper;
 
-/** Durable storage outside public roots, with lossless migration of legacy job files. */
+/** Durable protected storage inside the site, with lossless migration of legacy job files. */
 final class StorageLocation
 {
     private static bool $migrationChecked=false;
     public static function preferred(string $root,?string $documentRoot=null):string
     {
-        $root=realpath($root)?:$root;$public=$documentRoot?realpath($documentRoot):false;
-        if($public&&self::within($root,$public))$root=$public;
+        $root=realpath($root)?:$root;
         $secret=(string)Factory::getApplication()->get('secret');
-        return dirname($root).'/listingbridge-private-'.substr(hash('sha256',JPATH_ROOT.$secret),0,24);
+        return rtrim(str_replace('\\','/',$root),'/').'/tmp/listingbridge-private-'.substr(hash('sha256',JPATH_ROOT.$secret),0,24);
     }
     private static function within(string $path,string $root):bool
     {
@@ -20,13 +19,39 @@ final class StorageLocation
     }
     public static function ensure(string $path,bool $create=true):string
     {
-        if(!preg_match('~^(?:/|[A-Za-z]:[\\\\/])~',$path)||str_contains($path,"\0")||preg_match('~(?:^|[\\\\/])\.{1,2}(?:[\\\\/]|$)~',$path))throw new \RuntimeException('Configure an absolute private storage path outside the public site root.');
+        if(!preg_match('~^(?:/|[A-Za-z]:[\\\\/])~',$path)||str_contains($path,"\0")||preg_match('~(?:^|[\\\\/])\.{1,2}(?:[\\\\/]|$)~',$path))throw new \RuntimeException('Configure an absolute private storage path.');
         for($walk=$path;;$walk=dirname($walk)){if(is_link($walk))throw new \RuntimeException('Private storage cannot use symbolic links.');if(dirname($walk)===$walk)break;}
         $root=realpath(JPATH_ROOT);$public=isset($_SERVER['DOCUMENT_ROOT'])&&$_SERVER['DOCUMENT_ROOT']!==''?realpath($_SERVER['DOCUMENT_ROOT']):false;
-        if(($root&&self::within($path,$root))||($public&&self::within($path,$public)))throw new \RuntimeException('Private storage must be outside the public site root.');
-        if($create&&!is_dir($path)&&!mkdir($path,0700,true)&&!is_dir($path))throw new \RuntimeException('Private storage is not writable. Configure LISTINGBRIDGE_STORAGE_PATH outside the public root.');
+        $internal=$root&&self::within($path,$root);
+        if($internal&&!preg_match('~^'.preg_quote(str_replace('\\','/',$root),'~').'/tmp/listingbridge-private-[a-f0-9]{24}$~D',str_replace('\\','/',$path)))throw new \RuntimeException('In-site storage must use the dedicated ListingBridge tmp directory.');
+        if(!$internal&&$public&&self::within($path,$public))throw new \RuntimeException('Custom public storage paths are not supported.');
+        if($create&&!is_dir($path)&&!mkdir($path,0700,true)&&!is_dir($path))throw new \RuntimeException('Private storage is not writable. Check permissions for the ListingBridge storage directory.');
         if($create&&!is_writable($path))throw new \RuntimeException('Private storage is not writable.');
+        if($create&&$internal)self::protect($path);
         return realpath($path)?:$path;
+    }
+    private static function protect(string $path):void
+    {
+        $files=[
+            '.htaccess'=>"<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nOrder allow,deny\nDeny from all\n</IfModule>\n",
+            'web.config'=>'<?xml version="1.0" encoding="utf-8"?><configuration><system.webServer><security><authorization><clear/><add accessType="Deny" users="*"/></authorization></security></system.webServer></configuration>',
+            'index.php'=>"<?php http_response_code(404); exit;\n",
+        ];
+        foreach($files as $name=>$content){$file=$path.'/'.$name;if(is_link($file))throw new \RuntimeException('Invalid storage protection file.');if(!is_file($file)||file_get_contents($file)!==$content){if(file_put_contents($file,$content,LOCK_EX)===false)throw new \RuntimeException('Could not protect private storage.');@chmod($file,0600);}}
+    }
+    /** Refuse migration into a web-readable directory, including Nginx without a deny rule. */
+    public static function verifyWebAccess(string $path,?callable $request=null):void
+    {
+        $root=realpath(JPATH_ROOT);if(!$root||!self::within($path,$root))return;
+        $name='access-check-'.bin2hex(random_bytes(12)).'.csv';$probe=$path.'/'.$name;
+        if(file_put_contents($probe,bin2hex(random_bytes(16)),LOCK_EX)===false)throw new \RuntimeException('Could not check private storage protection.');
+        try{
+            $relative=ltrim(substr(str_replace('\\','/',$path),strlen(str_replace('\\','/',$root))),'/');
+            $request??=static function($relative){$url=rtrim(\Joomla\CMS\Uri\Uri::root(),'/').'/'.$relative;return \Joomla\CMS\Http\HttpFactory::getHttp()->get($url,['Cache-Control'=>'no-cache','User-Agent'=>'ListingBridge storage access check'],8)->getStatusCode();};
+            $status=(int)$request($relative.'/'.$name);
+            if(!in_array($status,[403,404],true))throw new \RuntimeException('Private storage is not protected from web access. Deny HTTP access to /tmp/listingbridge-private-* in the web server configuration, then retry installation.');
+        }catch(\Throwable $error){throw new \RuntimeException('Cannot verify private storage web protection. For Nginx, configure a deny rule for /tmp/listingbridge-private-*. Existing storage has not been switched. '.$error->getMessage(),0,$error);}
+        finally{if(is_file($probe))unlink($probe);}
     }
     public static function directory(bool $create=true):string
     {
@@ -43,9 +68,9 @@ final class StorageLocation
     public static function migrate(string $destination,string $legacy):void
     {
         if(!is_dir($legacy)||is_link($legacy)||realpath($legacy)===realpath($destination))return;
-        $driver=null;$dbLocked=false;$name='';
-        if(method_exists(Factory::class,'getContainer')){$driver=Factory::getContainer()->get(\Joomla\Database\DatabaseInterface::class);$name='rateworkimport:'.substr(hash('sha256',JPATH_ROOT.'|'.$driver->getPrefix()),0,45);if((int)$driver->setQuery('SELECT GET_LOCK('.$driver->quote($name).',5)')->loadResult()!==1)throw new \RuntimeException('Storage migration is waiting for another import. Try again shortly.',409);$dbLocked=true;}
-        $lock=fopen($legacy.'-migration.lock','c+b');if(!$lock||!flock($lock,LOCK_EX)){if($dbLocked)$driver->setQuery('SELECT RELEASE_LOCK('.$driver->quote($name).')')->loadResult();throw new \RuntimeException('Private storage migration is busy.');}
+        $driver=null;$dbLocked=false;$lockName='';
+        if(method_exists(Factory::class,'getContainer')){$driver=Factory::getContainer()->get(\Joomla\Database\DatabaseInterface::class);$lockName='rateworkimport:'.substr(hash('sha256',JPATH_ROOT.'|'.$driver->getPrefix()),0,45);if((int)$driver->setQuery('SELECT GET_LOCK('.$driver->quote($lockName).',5)')->loadResult()!==1)throw new \RuntimeException('Storage migration is waiting for another import. Try again shortly.',409);$dbLocked=true;}
+        $lock=fopen($legacy.'-migration.lock','c+b');if(!$lock||!flock($lock,LOCK_EX)){if($dbLocked)$driver->setQuery('SELECT RELEASE_LOCK('.$driver->quote($lockName).')')->loadResult();throw new \RuntimeException('Private storage migration is busy.');}
         try{
             foreach(new \FilesystemIterator($legacy,\FilesystemIterator::SKIP_DOTS) as $entry){$name=$entry->getFilename();
                 $atomic=(bool)preg_match('/^(?:[a-f0-9]{32}\.purge\.json|listingbridge-purge-active\.json)(?:\.bak)?\.[a-f0-9]{16}\.tmp$/D',$name);
@@ -58,7 +83,7 @@ final class StorageLocation
                 }else self::moveVerified($entry->getPathname(),$target);
             }
             @rmdir($legacy);
-        }finally{flock($lock,LOCK_UN);fclose($lock);if($dbLocked)$driver->setQuery('SELECT RELEASE_LOCK('.$driver->quote($name).')')->loadResult();}
+        }finally{flock($lock,LOCK_UN);fclose($lock);if($dbLocked)$driver->setQuery('SELECT RELEASE_LOCK('.$driver->quote($lockName).')')->loadResult();}
     }
     private static function moveVerified(string $source,string $target):void
     {

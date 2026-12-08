@@ -153,3 +153,7 @@ Settings close on a click starting and ending on the modal backdrop. Interior cl
 Update-check preference now submits numeric 0/1 instead of string false/true, parses form booleans explicitly, and normalizes persisted Joomla numeric/string values. UI follows the saved server response. Browser regression covers both Ignore permanently and checkbox disable across reloads.
 
 Local update-check compatibility fix: use PSR-7 status/body accessors instead of removed legacy response properties. Diagnostic logs retain HTTP status or transport exception on failure. The v1.0.7 release is reissued with this HTTP compatibility correction after explicit maintainer approval.
+
+Local UI update: replace the platform-dependent settings emoji with an inline Material-style SVG icon. Add Ukrainian selection and Joomla-language auto-detection, complete the Ukrainian template catalog and 710 dynamic messages, including errors and storage diagnostics. English and Russian remain available; the independent tests component stays English.
+
+Local storage update: default to a protected site tmp/listingbridge-private-<hash> folder. Installation verifies HTTP denial before migrating old configured storage; verified copying precedes the saved-path switch. Apache/IIS guards are generated; Nginx requires a deny rule. Unknown files and explicit external overrides remain intact. Protection files are excluded from data-size inventory.

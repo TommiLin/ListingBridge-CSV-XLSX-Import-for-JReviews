@@ -9,7 +9,7 @@ class StorageService
     {
         $groups=[];foreach(['sources','temporary','logs','state','images','database'] as $key)$groups[$key]=['bytes'=>0,'count'=>0];$incomplete=false;$started=microtime(true);
         $dir=PrivateFiles::directory(false);
-        if(is_dir($dir))foreach(scandir($dir)?:[] as $name){$path=$dir.'/'.$name;if(is_dir($path)&&!is_link($path)&&preg_match('/^[a-f0-9]{32}\.(?:media|bundle)$/D',$name)){foreach(new \FilesystemIterator($path,\FilesystemIterator::SKIP_DOTS) as $image)if($image->isFile()&&!$image->isLink()){$groups['sources']['bytes']+=$image->getSize();$groups['sources']['count']++;}continue;}if(!is_file($path)||is_link($path))continue;
+        if(is_dir($dir))foreach(scandir($dir)?:[] as $name){if(in_array($name,['.htaccess','web.config','index.php'],true))continue;$path=$dir.'/'.$name;if(is_dir($path)&&!is_link($path)&&preg_match('/^[a-f0-9]{32}\.(?:media|bundle)$/D',$name)){foreach(new \FilesystemIterator($path,\FilesystemIterator::SKIP_DOTS) as $image)if($image->isFile()&&!$image->isLink()){$groups['sources']['bytes']+=$image->getSize();$groups['sources']['count']++;}continue;}if(!is_file($path)||is_link($path))continue;
             $key=preg_match('/^[a-f0-9]{32}\.(csv|xlsx)$/D',$name)?'sources':(str_ends_with($name,'.jsonl')?'logs':(str_contains($name,'purge')?'state':'temporary'));
             $groups[$key]['count']++;$groups[$key]['bytes']+=(int)filesize($path);
         }

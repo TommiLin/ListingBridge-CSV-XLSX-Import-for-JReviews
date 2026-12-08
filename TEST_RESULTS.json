@@ -77,7 +77,7 @@
       "status": "PASS",
       "message": "OK",
       "id": "lb_7f00143239788023",
-      "duration": 11
+      "duration": 6
     },
     {
       "name": "CSV invalid UTF-8 rejected",
@@ -168,7 +168,7 @@
       "status": "PASS",
       "message": "OK",
       "id": "lb_27394b358bafee09",
-      "duration": 34
+      "duration": 26
     },
     {
       "name": "Private path rejects traversal",
@@ -196,7 +196,7 @@
       "status": "PASS",
       "message": "OK",
       "id": "lb_bea21006855e8cb8",
-      "duration": 15
+      "duration": 1
     }
   ],
   "repository_checks": [
@@ -366,7 +366,7 @@
         "tests/durable-storage.test.php"
       ],
       "exit_code": 0,
-      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: durable storage migration, verified copies, conflict preservation, public-root refusal and bounded shared-lock waiting\n"
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: durable storage migration, verified copies, conflict preservation, dedicated in-site storage, HTTP access gates, protection files and bounded shared-lock waiting\n"
     },
     {
       "command": [
@@ -407,6 +407,14 @@
       ],
       "exit_code": 0,
       "output": "PASS: installer injects the database for plugin install/uninstall, persists private storage, installs bundled task plugin, registers daily cleanup once and preserves existing task/plugin choices (fixtures)\n"
+    },
+    {
+      "command": [
+        "extension=fileinfo",
+        "tests/i18n.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: Ukrainian auto/explicit selection, 710 dynamic messages, template coverage, placeholders, UTF-8 and vector icon; RU/EN preserved\n"
     },
     {
       "command": [
@@ -482,7 +490,7 @@
     }
   ],
   "syntax": {
-    "php_files": 82,
+    "php_files": 83,
     "javascript": "dashboard.js and tests.js passed"
   },
   "browser": {
@@ -671,6 +679,37 @@
     ],
     "limits": [
       "Local fixtures only; no production cleanup executed"
+    ]
+  },
+  "ukrainian_interface": {
+    "status": "PASS",
+    "checks": [
+      "Ukrainian explicit selection and automatic Joomla locale detection",
+      "All 710 dynamic catalog messages covered with placeholder parity",
+      "Ukrainian template keys, valid UTF-8, and language saving",
+      "Real-template browser check for Ukrainian settings, logging, storage, desktop and dark mobile",
+      "Inline settings SVG with consistent 18px dimensions; no emoji font dependency",
+      "Existing Russian/English and browser regression suite passed"
+    ],
+    "limits": [
+      "Local Joomla/model fixtures; no live site installation performed"
+    ]
+  },
+  "in_site_storage": {
+    "status": "PASS",
+    "checks": [
+      "Default inside Joomla tmp with dedicated hashed folder",
+      "Apache and IIS protection files generated",
+      "HTTP probe permits only 403/404 before migration; readable, redirect, failure and timeout responses blocked",
+      "Probe cleanup after success/failure",
+      "Previous configured storage and legacy OS-temp sources migrated with verified copies",
+      "Shared lock covers migration and persistence of new storage path",
+      "Protection metadata excluded from storage inventory"
+    ],
+    "limits": [
+      "HTTP status responses and installer/DB integration exercised with local fixtures",
+      "No live Apache/IIS/Nginx hosting configuration or live site upgrade tested",
+      "Nginx deny rule and working self-HTTP access are required before switching in-site storage"
     ]
   }
 }

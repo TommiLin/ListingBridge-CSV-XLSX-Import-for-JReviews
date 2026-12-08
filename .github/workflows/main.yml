@@ -64,6 +64,7 @@ jobs:
           php tests/update-preferences.test.php
           php tests/diagnostic-errors.test.php
           php tests/installer-services.test.php
+          php tests/i18n.test.php
           node --check tests-component/media/js/tests.js
       - name: Dashboard regression tests
         run: |

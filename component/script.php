@@ -4,6 +4,7 @@ defined('_JEXEC') or die;
 class Com_RateworkimportInstallerScript
 {
     private string $storagePath='';
+    private string $previousStorage='';
     public function preflight($type, $parent): bool
     {
         if ($type === 'uninstall') { return true; }
@@ -16,8 +17,10 @@ class Com_RateworkimportInstallerScript
         $source=$parent->getParent()->getPath('source');$class='Ratework\\Component\\Rateworkimport\\Administrator\\Service\\StorageLocation';
         if(!class_exists($class))require_once $source.'/admin/src/Service/StorageLocation.php';
         $params=json_decode((string)$db->setQuery("SELECT params FROM #__extensions WHERE type='component' AND element='com_rateworkimport'")->loadResult(),true)?:[];
-        $this->storagePath=defined('LISTINGBRIDGE_STORAGE_PATH')?(string)LISTINGBRIDGE_STORAGE_PATH:(!empty($params['storage_path'])?$params['storage_path']:$class::preferred(JPATH_ROOT,$_SERVER['DOCUMENT_ROOT']??null));
+        $this->previousStorage=(string)($params['storage_path']??'');
+        $this->storagePath=defined('LISTINGBRIDGE_STORAGE_PATH')?(string)LISTINGBRIDGE_STORAGE_PATH:$class::preferred(JPATH_ROOT,$_SERVER['DOCUMENT_ROOT']??null);
         $class::ensure($this->storagePath);
+        $class::verifyWebAccess($this->storagePath);
         return true;
     }
     public function postflight($type,$parent):bool
@@ -25,9 +28,15 @@ class Com_RateworkimportInstallerScript
         if($type==='uninstall')return true;
         $db=\Joomla\CMS\Factory::getContainer()->get(\Joomla\Database\DatabaseInterface::class);
         $row=$db->setQuery("SELECT extension_id,params FROM #__extensions WHERE type='component' AND element='com_rateworkimport'")->loadAssoc();
+        $storageLock='rateworkimport:'.substr(hash('sha256',JPATH_ROOT.'|'.$db->getPrefix()),0,45);
+        if((int)$db->setQuery('SELECT GET_LOCK('.$db->quote($storageLock).',5)')->loadResult()!==1)throw new \RuntimeException('Storage migration is waiting for another import. Try again shortly.',409);
+        try{
+        if($this->previousStorage!=='')\Ratework\Component\Rateworkimport\Administrator\Service\StorageLocation::migrate($this->storagePath,$this->previousStorage);
+        \Ratework\Component\Rateworkimport\Administrator\Service\StorageLocation::migrate($this->storagePath,\Ratework\Component\Rateworkimport\Administrator\Service\StorageLocation::legacy());
         $params=json_decode($row['params']?:'{}',true)?:[];$params['storage_path']=$this->storagePath;
         $record=(object)['extension_id'=>(int)$row['extension_id'],'params'=>json_encode($params,JSON_THROW_ON_ERROR)];$db->updateObject('#__extensions',$record,'extension_id');
-        \Ratework\Component\Rateworkimport\Administrator\Service\StorageLocation::migrate($this->storagePath,\Ratework\Component\Rateworkimport\Administrator\Service\StorageLocation::legacy());
+
+        }finally{$db->setQuery('SELECT RELEASE_LOCK('.$db->quote($storageLock).')')->loadResult();}
         $existing=(int)$db->setQuery("SELECT extension_id FROM #__extensions WHERE type='plugin' AND folder='task' AND element='listingbridge'")->loadResult();
         $installer=new \Joomla\CMS\Installer\Installer;
         $installer->setDatabase($db);

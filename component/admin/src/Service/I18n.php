@@ -13,15 +13,16 @@ final class I18n
     public static function language(): string
     {
         $choice=self::preference();
-        if ($choice!=='auto') { return str_starts_with($choice,'ru')?'ru-RU':'en-GB'; }
+        if ($choice!=='auto') { return self::resolve($choice); }
         $app=Factory::getApplication();$tag=method_exists($app,'getLanguage')?$app->getLanguage()->getTag():'ru-RU';
-        return str_starts_with(strtolower($tag),'ru')?'ru-RU':'en-GB';
+        return self::resolve($tag);
     }
-    public static function messages(): array { return Translations::EN; }
+    public static function resolve(string $tag):string{$tag=strtolower($tag);return str_starts_with($tag,'uk')?'uk-UA':(str_starts_with($tag,'ru')?'ru-RU':'en-GB');}
+    public static function messages(?string $language=null): array { return ($language??self::language())==='uk-UA'?Translations::UK:Translations::EN; }
     public static function translate(string $text,?string $language=null): string
     {
-        if (($language??self::language())!=='en-GB') { return $text; }
-        $messages=self::messages();if(isset($messages[$text]))return $messages[$text];
+        if (($language??self::language())==='ru-RU') { return $text; }
+        $messages=self::messages($language);if(isset($messages[$text]))return $messages[$text];
         // Server diagnostics concatenate stable message fragments with unmodified IDs/field values.
         return strtr($text,$messages);
     }

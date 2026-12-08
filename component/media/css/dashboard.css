@@ -329,3 +329,5 @@ html[data-color-scheme="dark"] .rw-import,html:not([data-color-scheme])[data-bs-
 
 /* Keep transfer actions on one line across platform system fonts. */
 .rw-import .rw-action-menu-body{box-sizing:border-box;width:min(340px,85vw);min-width:min(260px,85vw)}
+
+.rw-import #rw-open-settings{display:inline-flex;align-items:center;gap:7px}.rw-settings-icon{display:block;flex:none;width:18px;height:18px}

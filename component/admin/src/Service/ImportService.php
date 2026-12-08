@@ -786,7 +786,7 @@ class ImportService
     }
     public function setLanguage(string $language): array
     {
-        if (!in_array($language,['auto','ru-RU','en-GB'],true)) { throw new \RuntimeException('Неизвестный язык интерфейса.'); }
+        if (!in_array($language,['auto','ru-RU','en-GB','uk-UA'],true)) { throw new \RuntimeException('Неизвестный язык интерфейса.'); }
         $extension=$this->db->row('SELECT extension_id,params FROM '.$this->db->table('extensions')." WHERE element='com_rateworkimport' AND type='component'");
         if (!$extension) { throw new \RuntimeException('Компонент не найден.'); }
         $params=json_decode($extension['params'] ?: '{}',true,64,JSON_THROW_ON_ERROR);$params['ui_language']=$language;

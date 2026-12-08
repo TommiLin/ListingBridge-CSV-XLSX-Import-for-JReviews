@@ -341,19 +341,26 @@ upload handling through a loopback-only temporary fixture, separately from UI mo
 DURABLE PRIVATE STORAGE AND MIGRATION
 Job sources, uploaded originals, transfer snapshots, checkpoints and diagnostic logs
 now use durable private storage rather than the operating system temporary directory.
-Installation chooses a folder outside the public site root and persists the absolute
-location in component parameters so web and CLI processes use the same location.
-The path appears in Storage and cleanup. Include this folder in site backups.
+Installation now chooses JPATH_ROOT/tmp/listingbridge-private-<site hash> and persists
+its absolute location so web and CLI use the same directory. The path appears in
+Storage and cleanup. Include it in site backups and exclude it from generic tmp cleanup.
 
-The PHP account must be able to create/write that folder and open_basedir must allow
-it. If hosting restrictions prevent this, configure an existing writable non-public
-absolute directory with LISTINGBRIDGE_STORAGE_PATH in configuration.php before the
-component is installed/upgraded. There is no silent fallback to public or OS-temp
-storage. Installation fails early with a clear message when storage is unavailable.
-The override may be declared, for example:
-    define('LISTINGBRIDGE_STORAGE_PATH', '/home/account/private/listingbridge');
-Choose a real private directory outside every public document root; do not copy this
-example account path literally. Symbolic links and traversal paths are refused.
+Apache deny rules, IIS web.config and a blank PHP index are created automatically.
+Before switching storage, installation requests a temporary CSV URL and requires
+HTTP 403 or 404. Readable files, redirects, server errors and connection failures
+block the switch; existing storage remains configured. The probe is always removed.
+Nginx requires a server-level rule before installation, for example (adjust for any
+site URL prefix and existing location precedence):
+    location ~ /tmp/listingbridge-private-[a-f0-9]{24}(?:/|$) { deny all; }
+The web account needs write access to the dedicated folder. Symbolic links and
+traversal are refused. An explicit LISTINGBRIDGE_STORAGE_PATH override remains
+supported for a real non-public external directory; remove that override if the
+new in-site default is desired.
+
+Known files from the previously configured external directory are migrated before
+the saved path changes. Copies are SHA-256 verified before old files are removed.
+Unknown external files are left untouched. Do not delete the old folder manually
+until installation succeeds and Storage and cleanup shows the new path.
 
 Legacy known job files and uploaded collections migrate from the former per-site
 OS-temp directory. Copies are verified by SHA-256 before old files are removed.
@@ -427,3 +434,5 @@ https://github.com/joomla/joomla-cms/blob/5.4-dev/administrator/components/com_s
 https://github.com/joomla/joomla-cms/blob/5.4-dev/administrator/components/com_scheduler/src/Model/TaskModel.php
 Joomla CLI documentation:
 https://docs.joomla.org/J4.x:Using_the_CLI
+
+Interface languages: choose Ukrainian, Russian, English, or Automatic (follow Joomla) in Settings > General. The independent ListingBridge Tests component remains English.
