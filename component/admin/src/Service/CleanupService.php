@@ -54,13 +54,17 @@ class CleanupService
     private function removeJoomlaOrphans(string $jobId,array $plan,int $articleId,array &$report): void
     {
         if(!defined('JPATH_SITE')||$articleId<1)return;
-        $logicalRoot=rtrim(JPATH_SITE,'/\\').'/images/listingbridge';if(is_link(JPATH_SITE.'/images')||is_link($logicalRoot))return;$root=realpath($logicalRoot);if(!$root)return;
+        foreach(['images/listingbridge',rtrim(LegacyMigration::mediaRoot(),'/')] as $mediaRoot)$this->removeJoomlaOrphansInRoot($jobId,$plan,$articleId,$report,$mediaRoot);
+    }
+    private function removeJoomlaOrphansInRoot(string $jobId,array $plan,int $articleId,array &$report,string $mediaRoot): void
+    {
+        $logicalRoot=rtrim(JPATH_SITE,'/\\').'/'.$mediaRoot;if(is_link(JPATH_SITE.'/images')||is_link($logicalRoot))return;$root=realpath($logicalRoot);if(!$root)return;
         foreach($plan['media']??[] as $item){
             if(!str_starts_with($item['target']??'','media_joomla_'))continue;
-            $stem=MediaPlanner::stem($articleId,$item);$paths=array_filter([$item['result']['path']??null,$item['before']??null]);
+            $stem=str_replace('images/listingbridge/',$mediaRoot.'/',MediaPlanner::stem($articleId,$item));$paths=array_filter([$item['result']['path']??null,$item['before']??null]);
             foreach(['jpg','png','webp'] as $ext)$paths[]=$stem.'.'.$ext;
             foreach(array_unique($paths) as $relative){
-                if(!preg_match('~^images/listingbridge/'.preg_quote((string)$articleId,'~').'/[a-f0-9]{64}(?:/[^/\\\\]+)?\.(jpg|png|webp)$~uD',$relative))continue;
+                if(!preg_match('~^'.preg_quote($mediaRoot,'~').'/'.preg_quote((string)$articleId,'~').'/[a-f0-9]{64}(?:/[^/\\\\]+)?\.(jpg|png|webp)$~uD',$relative))continue;
                 $path=JPATH_SITE.'/'.$relative;if(!is_file($path))continue;
                 $real=realpath($path);if(!$real||!str_starts_with(str_replace('\\','/',$real),rtrim(str_replace('\\','/',$root),'/').'/')||is_link($path))continue;
                 if(self::contentReferences($this->db,$relative)||$this->protectedFile($jobId,$relative))continue;
