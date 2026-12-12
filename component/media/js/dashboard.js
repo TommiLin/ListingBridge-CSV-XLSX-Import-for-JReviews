@@ -114,6 +114,7 @@
             this.$('open-settings').addEventListener('click',()=>this.openOwnSettings());
             const settingsTabs=[...this.doc.querySelectorAll('[data-settings-tab]')];
             const selectSettingsTab=tab=>{for(const button of settingsTabs){const selected=button===tab;button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;this.$('settings-pane-'+button.dataset.settingsTab).hidden=!selected;}this.doc.querySelector('.lb-settings-body').scrollTop=0;};
+            this.selectSettingsTab=selectSettingsTab;
             for(const [index,tab] of settingsTabs.entries()){
                 tab.addEventListener('click',()=>{selectSettingsTab(tab);if(tab.dataset.settingsTab==='storage_setup')this.loadStorageSetup();});
                 tab.addEventListener('keydown',event=>{let next;if(event.key==='ArrowRight')next=(index+1)%settingsTabs.length;if(event.key==='ArrowLeft')next=(index+settingsTabs.length-1)%settingsTabs.length;if(event.key==='Home')next=0;if(event.key==='End')next=settingsTabs.length-1;if(next!==undefined){event.preventDefault();selectSettingsTab(settingsTabs[next]);settingsTabs[next].focus();}});
@@ -121,7 +122,7 @@
             const settingsDialog=this.$('settings-dialog');let backdropPress=false;
             const outsideSettings=event=>{const box=settingsDialog.getBoundingClientRect();return event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom;};
             settingsDialog.addEventListener('pointerdown',event=>{backdropPress=event.target===settingsDialog&&outsideSettings(event);});
-            settingsDialog.addEventListener('click',event=>{if(backdropPress&&event.target===settingsDialog&&outsideSettings(event))settingsDialog.close();backdropPress=false;});
+            settingsDialog.addEventListener('click',event=>{if(backdropPress&&event.target===settingsDialog&&outsideSettings(event))this.closeOwnSettings();backdropPress=false;});
             this.$('setup-probe').addEventListener('click',()=>this.loadStorageSetup());
             this.$('setup-save').addEventListener('click',()=>this.saveStorageSetup());
             this.$('setup-resume').addEventListener('click',()=>this.resumeStorageSetup());
@@ -130,8 +131,8 @@
             this.$('setup-copy-rule').addEventListener('click',async()=>{try{await global.navigator.clipboard.writeText(this.$('setup-rule').textContent);}catch(error){this.settingsFeedback(error.message,true);}});
             this.$('setup-mode').addEventListener('change',()=>{this.$('setup-path').disabled=this.$('setup-mode').value!=='external';});
             this.$('setup-zero').addEventListener('change',()=>{if(this.$('setup-zero').checked){this.$('setup-keep-job').checked=false;this.$('setup-keep-rollback').checked=false;}});
-            this.$('settings-close').addEventListener('click',()=>this.$('settings-dialog').close());
-            this.$('settings-dialog').addEventListener('cancel',event=>{if(this.busy)event.preventDefault();});
+            this.$('settings-close').addEventListener('click',()=>this.closeOwnSettings());
+            this.$('settings-dialog').addEventListener('cancel',event=>{event.preventDefault();this.closeOwnSettings();});
             this.$('storage-refresh').addEventListener('click',()=>this.refreshStorage());
             this.$('storage-clean').addEventListener('click',()=>this.cleanStorage());
             this.$('storage-reset-logs').addEventListener('click',()=>this.resetDebugLog());
@@ -198,6 +199,14 @@
             await this.restoreLanguageSession();
             void this.checkUpdates();
         }
+        storageSetupRequired(){return (this.storageSetup?.settings?.setup_completed??this.ownSettings?.settings?.setup_completed??this.catalog.setup?.setup_completed??true)===false;}
+        closeOwnSettings(){
+            if(this.storageSetupRequired()){
+                const tab=this.doc.querySelector('[data-settings-tab=storage_setup]');if(tab&&this.selectSettingsTab)this.selectSettingsTab(tab);
+                const notice=this.$('setup-required');if(notice){notice.hidden=false;notice.focus();notice.scrollIntoView({block:'nearest'});}return false;
+            }
+            if(this.busy)return false;this.$('settings-dialog').close();return true;
+        }
         settingsFeedback(message,error=false){const node=this.$('settings-feedback');node.textContent=message;node.hidden=!message;node.dataset.error=String(error);}
         async openOwnSettings(){
             if(this.busy)return;this.$('settings-dialog').showModal();this.settingsFeedback('');
@@ -212,7 +221,7 @@
         async stopStorageSetup(){await this.task(async()=>{await this.api('storagestop',{setup_token:this.setupPending.token});this.setupPending=null;this.renderSetupProgress();},'settings');}
         renderOwnSettings(){
             if(!this.$('settings-dialog')?.showModal)return;
-            this.$('open-settings').disabled=this.busy;this.$('settings-close').disabled=this.busy;
+            this.$('open-settings').disabled=this.busy;this.$('settings-close').disabled=this.busy;if(this.$('setup-required'))this.$('setup-required').hidden=!this.storageSetupRequired();
             for(const id of ['storage-mode','log-level','debug-download','debug-reset','storage-refresh','storage-clean','storage-reset-logs','update-checks'])this.$(id).disabled=this.busy||!this.ownSettings;
             this.$('ui-language').disabled=this.busy;
             this.$('debug-size').textContent=this.ownSettings?translateUI("Log size: {0} KB",Math.ceil((this.ownSettings.log?.bytes||0)/1024)):'';

@@ -110,6 +110,7 @@
 <button type="button" role="tab" id="lb-settings-tab-<?= $tab ?>" aria-controls="lb-settings-pane-<?= $tab ?>" aria-selected="<?= $tab==='general'?'true':'false' ?>" tabindex="<?= $tab==='general'?'0':'-1' ?>" data-settings-tab="<?= $tab ?>"><?= Text::_('COM_LISTINGBRIDGE_'.$label) ?></button>
 <?php endforeach; ?></div>
 <div class="lb-settings-body">
+<div id="lb-setup-required" class="lb-settings-feedback" role="status" tabindex="-1" hidden><?= Text::_('COM_LISTINGBRIDGE_SETUP_REQUIRED') ?></div>
 <div id="lb-settings-feedback" class="lb-settings-feedback" role="status" hidden></div>
 <section id="lb-settings-pane-general" role="tabpanel" aria-labelledby="lb-settings-tab-general" class="lb-settings-section"><h3><?= Text::_('COM_LISTINGBRIDGE_SETTINGS_GENERAL') ?></h3>
 <label><?= Text::_('COM_LISTINGBRIDGE_UI_51') ?><select id="lb-ui-language" data-edit><option value="auto"><?= Text::_('COM_LISTINGBRIDGE_UI_52') ?></option><option value="ru-RU"><?= Text::_('COM_LISTINGBRIDGE_UI_53') ?></option><option value="uk-UA"><?= Text::_('COM_LISTINGBRIDGE_LANGUAGE_UKRAINIAN') ?></option><option value="en-GB">English</option></select></label>
