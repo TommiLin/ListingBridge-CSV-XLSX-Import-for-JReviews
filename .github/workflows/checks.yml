@@ -99,6 +99,7 @@ jobs:
           php tests/local-images.test.php
           php tests/durable-storage.test.php
           php tests/transfer-media.test.php
+          php tests/transfer-repeat.test.php
           php tests/scheduled-cleanup.test.php
           php tests/update-preferences.test.php
           php tests/diagnostic-errors.test.php
@@ -126,6 +127,7 @@ jobs:
           node tests/retry.test.cjs
           node tests/sheet-choice.test.cjs
           node tests/settings.test.cjs
+          node tests/required-settings.test.cjs
           node tests/categories.test.cjs
           node tests/transfer-ui.test.cjs
 

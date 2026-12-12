@@ -50,6 +50,8 @@ class MediaPlanner
         return ($item['policy']??'default')!=='default'||!empty($item['make_main']);
     }
 
+    private array $bundleHistory=[];
+    private array $bundlePhotos=[];
     public function __construct(private Database $db) {}
     public static function key(int $id,string $target,string $url): string { return hash('sha256',$id."\0".$target."\0".$url); }
     public static function markerSql(): string { return LegacyMigration::mediaMarkerSql(); }
@@ -70,6 +72,23 @@ class MediaPlanner
         if(!is_array($urls)||!array_is_list($urls))throw new \RuntimeException('Images require a string or a JSON string array.');foreach($urls as $url)if(!is_string($url))throw new \RuntimeException('Image references must be strings.');
         $urls=array_values(array_unique(array_filter(array_map('trim',$urls),static fn($url)=>$url!=='')));if(count($urls)>($target==='media_jr_gallery'?10:1))throw new \RuntimeException('Use one image per single-image field or up to 10 gallery images.');return $urls;
     }
+    /** Reuse a verified attached legacy image identity when the packaged bytes are unchanged. */
+    private function previousBundleIdentity(int $id,string $target,string $reference,string $sha,array $images):?string
+    {
+        if($id<1)return null;
+        $history=$this->bundleHistory[$id]??=$this->db->rows('SELECT payload FROM '.$this->db->table('listingbridge_rows').' WHERE article_id='.$id." AND status IN ('created','updated') ORDER BY id DESC LIMIT 20");
+        foreach($history as $row){$plan=json_decode($row['payload'],true)?:[];
+            foreach($plan['media']??[] as $done){
+                if(($done['target']??'')!==$target||($done['original_url']??'')!==$reference||!preg_match('/^[a-f0-9]{64}$/D',$done['local']['sha256']??'')||($done['url']??'')==='')continue;
+                $identity=hash_equals($done['local']['sha256'],$sha)?$done['url']:'local://bundle/'.rawurlencode($reference).'?sha256='.$sha;
+                if(str_starts_with($target,'media_joomla_')){$slot=$target==='media_joomla_intro'?'image_intro':'image_fulltext';$path=$done['result']['path']??'';if($path!==''&&($images[$slot]??'')===$path&&defined('JPATH_SITE')&&is_file(JPATH_SITE.'/'.$path)&&self::importedPath($id,$done,$path))return $identity;}
+                else{
+                    $photos=$this->bundlePhotos[$id]??=$this->db->rows('SELECT media_id,filename,'.self::markerSql().' AS import_marker FROM '.$this->db->table('jreviews_media').' WHERE '.self::listingCondition($id)." AND media_type='photo' AND published=1 AND approved=1");
+                    foreach($photos as $photo)if((int)$photo['media_id']===(int)($done['result']['media_id']??0)&&$photo['import_marker']===self::importMarker($id,$done)&&$photo['filename']===self::filename($id,$done))return $identity;
+                }
+            }
+        }return null;
+    }
     public function plan(array $data,int $id=0,string $filenameMode='keep',string $policy='default',bool $makeMain=false,string $rowMarker='',string $source='url',string $folder='',array $bundleMap=[]): array
     {
         $items=[];$images=[];$mainAssigned=false;
@@ -86,7 +105,8 @@ class MediaPlanner
             $text=trim((string)($data[$target]??''));if($text==='')continue;
             $urls=self::references($text,$target);
             foreach($urls as $index=>$url) {
-                $local=null;if($source==='url')ImageDownloader::validateUrl($url);else{$local=LocalImages::describe($source,$folder,$bundleMap[$url]??$url);$url='local://'.$source.'/'.rawurlencode($folder).'/'.rawurlencode($url).'?sha256='.$local['sha256'];}
+                $local=null;if($source==='url')ImageDownloader::validateUrl($url);else{$reference=$url;$local=LocalImages::describe($source,$folder,$bundleMap[$url]??$url);if(isset($bundleMap[$reference])){if(preg_match('~^https?://~i',$reference)){ImageDownloader::validateUrl($reference);$url=$reference;}else $url='local://bundle/'.rawurlencode($reference).'?sha256='.$local['sha256'];}else $url='local://'.$source.'/'.rawurlencode($folder).'/'.rawurlencode($reference).'?sha256='.$local['sha256'];}
+                if($local&&isset($bundleMap[$urls[$index]])&&$id)$url=$this->previousBundleIdentity($id,$target,$urls[$index],$local['sha256'],$images)??$url;
                 $item=['target'=>$target,'url'=>$url,'before'=>'','filename_mode'=>$filenameMode,'filename_title'=>(string)($data['title']??'')];
                 if($local){$item['local']=$local;if(isset($bundleMap[$urls[$index]]))$item['original_url']=$urls[$index];}
                 if(str_starts_with($target,'media_joomla_')) {
