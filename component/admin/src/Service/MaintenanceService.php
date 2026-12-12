@@ -54,6 +54,14 @@ class MaintenanceService
                 if(microtime(true)-$started>3){$report['more']=true;break;}
                 if(preg_match('/^([a-f0-9]{32})\.(?:media|bundle)$/D',$name,$collection)&&is_dir($dir.'/'.$name)&&!is_link($dir.'/'.$name)&&!$this->db->value('SELECT id FROM '.$this->db->table('listingbridge_jobs').' WHERE id='.$this->db->q($collection[1]))){$files=PrivateFiles::purge($collection[1]);$report['files']+=$files['files'];$report['bytes']+=$files['bytes'];if($files['errors']){$report['errors']=$files['errors'];return $report;}if(!empty($files['pending'])){$report['more']=true;return $report;}continue;}
                 if(preg_match('/^(?:[a-f0-9]{32}\.[a-z.]+|listingbridge-(?:[a-f0-9]{16}-)?debug\.jsonl)\.[a-f0-9]{16}\.crypto$/D',$name)&&is_file($dir.'/'.$name)&&!is_link($dir.'/'.$name)&&filemtime($dir.'/'.$name)<time()-86400){$size=filesize($dir.'/'.$name);if(EncryptedFiles::remove($dir.'/'.$name)){$report['files']++;$report['bytes']+=$size;}continue;}
+                if($mode!=='garbage'&&preg_match('/^([a-f0-9]{32})\.(media|bundle)$/D',$name,$parts)&&is_dir($dir.'/'.$name)&&!is_link($dir.'/'.$name)){
+                    if($this->db->value('SELECT id FROM '.$this->db->table('listingbridge_jobs').' WHERE id='.$this->db->q($parts[1])))continue;
+                    $chunk=PrivateFiles::purgeCollection($parts[1],$parts[2]);
+                    $report['files']+=$chunk['files'];$report['bytes']+=$chunk['bytes'];
+                    if($chunk['errors']){$report['errors']=$chunk['errors'];return $report;}
+                    if(!empty($chunk['pending'])){$report['more']=true;return $report;}
+                    continue;
+                }
                 if(!preg_match('/^([a-f0-9]{32})\.(csv|xlsx|sheet\.xml|strings\.xml|strings\.bin|strings\.idx|zip)$/D',$name,$m))continue;
                 $path=$dir.'/'.$name;if(is_link($path)||!is_file($path)||($mode==='garbage'&&filemtime($path)>time()-$retention))continue;
                 if($this->db->value('SELECT id FROM '.$this->db->table('listingbridge_jobs').' WHERE id='.$this->db->q($m[1])))continue;
@@ -71,7 +79,7 @@ class MaintenanceService
                 foreach([$path,$path.'.bak'] as $stateFile)if(is_file($stateFile)&&!is_link($stateFile)){$size=(int)filesize($stateFile);if(EncryptedFiles::remove($stateFile)){$report['files']++;$report['bytes']+=$size;}}
             }
             $level=(new AppSettings($this->db))->get()['log_level'];
-            if($level!=='progressive')foreach(DebugLog::files() as $path){
+            if($mode!=='all'&&$level!=='progressive')foreach(DebugLog::files() as $path){
                 $name=basename($path);$system=$name===DebugLog::systemName()||$name==='listingbridge-debug.jsonl';$id=substr($name,0,32);
                 $job=$map[$id]??null;if($level!=='off'&&!$system&&$job&&!in_array($job['status'],['finished','archived','cancelled'],true))continue;
                 $handle=fopen(EncryptedFiles::file($path),'r+b');if(!$handle)continue;
@@ -85,7 +93,11 @@ class MaintenanceService
                     foreach($ids as $row){$this->db->exec('DELETE FROM '.$this->db->table('listingbridge_'.$table).' WHERE '.$key.'='.$this->db->q((string)$row[$key]));$report['rows']++;}
                     if(count($ids)===100){$report['more']=true;return $report;}
                 }
-                DebugLog::clear();
+                foreach(DebugLog::files() as $log){
+                    $bytes=(int)filesize($log);
+                    if(!EncryptedFiles::remove($log)){$report['errors'][]='Could not remove the debug log.';return $report;}
+                    $report['files']++;$report['bytes']+=$bytes;
+                }
             }
             return $report;
         });

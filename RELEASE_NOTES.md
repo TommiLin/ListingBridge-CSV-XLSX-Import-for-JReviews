@@ -3,6 +3,8 @@
 Replacement build with the ListingBridge extension identity and a migration bridge
 for older installations. Install manually over an existing 1.0.8; do not uninstall.
 
+- Occupied external stores use a separate vault. Pending migration diagnostics remain downloadable.
+- Full cleanup removes orphaned private media collections and log files and clears the active job view.
 - One-click storage setup with automatic checks, migration progress and saved folder confirmation.
   Confirmation counters were removed and verified settings lose their decorations.
 - Store large migration indexes in protected checkpoint files instead of Joomla

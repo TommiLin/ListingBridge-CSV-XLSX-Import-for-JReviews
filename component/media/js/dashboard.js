@@ -364,7 +364,12 @@
             const mode=this.$('storage-mode').value;if(mode!=='garbage'&&!window.confirm(this.$('storage-confirm-text').textContent))return;
             this.storageStop=false;await this.task(async()=>{let data,totals={files:0,rows:0,jobs:0,bytes:0};
                 do{data=await this.api('maintenance',{mode,confirmed:mode!=='garbage'?1:0});for(const key of Object.keys(totals))totals[key]+=data.maintenance[key]||0;if(data.maintenance.errors?.length)throw Error(data.maintenance.errors.join(' '));this.$('storage-result').textContent=translateUI("Files removed: {0}; rows: {1}; jobs: {2}; file space freed: {3}.",totals.files,totals.rows,totals.jobs,this.formatBytes(totals.bytes));}while(data.maintenance.more&&!this.storageStop);
-                if(data.storage)this.renderStorage(data.storage);else this.renderStorage((await this.api('storageinfo')).storage);this.maintenanceDone=true;await this.loadCatalog();
+                if(mode!=='garbage'&&!data.maintenance.more){
+                    this.job=null;this.rows=[];this.samples=[];this.dirty=false;this.renderJob();
+                    if(mode==='all'&&this.ownSettings)this.ownSettings.log={bytes:0};
+                }
+                this.maintenanceDone=true;await this.loadCatalog();
+                this.renderStorage((await this.api('storageinfo')).storage);
             },'storage');
         }
         async previewPurge(){await this.task(async()=>{this.settingsFeedback('');const data=await this.api('purgepreview');this.purgeState=data.purge;this.$('purge-phrase').value='';this.$('purge-ack').checked=false;this.renderOwnSettings();},'settings');}

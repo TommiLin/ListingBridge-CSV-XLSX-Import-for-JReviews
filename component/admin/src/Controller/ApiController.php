@@ -23,7 +23,7 @@ class ApiController extends BaseController
             if ($this->input->getMethod() !== 'POST' || !Session::checkToken('post')) { throw new \RuntimeException('Your session expired. Reload the page.', 403); }
             $op = $this->input->post->getCmd('op', 'catalog');
             if(class_exists(DebugLog::class))DebugLog::scope($this->input->post->getString('job_id',''));
-            $trace=!in_array($op,['getsettings','downloaddebug','resetdebug'],true);
+            $trace=!in_array($op,['getsettings','downloaddebug','resetdebug','storageinfo','maintenance','catalog','storageprobe','storagebegin','storageconfirm','storagebatch','storagestop'],true);
             if($trace&&class_exists(DebugLog::class))DebugLog::write('api.start',['op'=>$op,'job_id'=>$this->input->post->getString('job_id',''),'actor'=>(int)($app->getIdentity()->id??0)]);
             if(in_array($op,['storageprobe','storagebegin','storageconfirm','storagebatch','storagestop','getsettings','storageinfo','maintenance','setupdatechecks','setdebug','setloglevel','downloaddebug','resetdebug','purgepreview','purgebegin','purgebatch','purgestop'],true)){
                 $db=new Database;$settings=new AppSettings($db);$purge=new PurgeService($db,(int)$app->getIdentity()->id);$token=$this->input->post->getString('purge_token','');
@@ -40,7 +40,9 @@ class ApiController extends BaseController
                     case 'setdebug':$result=['settings'=>$settings->debug($this->input->post->getBool('enabled',false))];DebugLog::write('debug.changed',['actor'=>(int)$app->getIdentity()->id]);$result['log']=DebugLog::info();break;
                     case 'setloglevel':$result=['settings'=>$settings->logging($this->input->post->getCmd('level','normal'))];DebugLog::write('log.level',['actor'=>(int)$app->getIdentity()->id,'status'=>$result['settings']['log_level']]);$result['log']=DebugLog::info();break;
                     case 'resetdebug':$result=['log'=>DebugLog::clear()];break;
-                    case 'downloaddebug':DebugLog::download();$app->close();return;
+                    case 'downloaddebug':
+                        $pending=\Joomla\CMS\Component\ComponentHelper::getParams('com_listingbridge')->get('storage_pending');
+                        DebugLog::download($pending?(array)$pending:($settings->get()['setup_completed']?null:[]));$app->close();return;
                     case 'purgepreview':$result=['purge'=>$purge->preview()];break;
                     case 'purgebegin':$result=['purge'=>$purge->begin($token,$this->input->post->getString('confirmation',''),$this->input->post->getBool('acknowledge',false))];break;
                     case 'purgebatch':$result=['purge'=>$purge->batch($token)];break;

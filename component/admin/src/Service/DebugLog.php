@@ -14,7 +14,7 @@ class DebugLog
     public static function systemName():string{return 'listingbridge-'.substr(hash('sha256',(string)Factory::getApplication()->get('secret')),0,16).'-debug.jsonl';}
     public static function scope(?string $id):void{self::$secrets=[];self::$job=is_string($id)&&preg_match('/^[a-f0-9]{32}$/D',$id)?$id:null;self::$muted=false;}
     public static function files():array{
-        $dir=PrivateFiles::directory();$files=[];foreach(scandir($dir)?:[] as $name)if(preg_match('/^(?:listingbridge-(?:[a-f0-9]{16}-)?debug|[a-f0-9]{32}\.debug)\.jsonl$/D',$name)&&is_file($dir.'/'.$name)&&!is_link($dir.'/'.$name))$files[]=$dir.'/'.$name;return $files;
+        $dir=PrivateFiles::directory(false);if(!is_dir($dir))return [];$files=[];foreach(scandir($dir)?:[] as $name)if(preg_match('/^(?:listingbridge-(?:[a-f0-9]{16}-)?debug|[a-f0-9]{32}\.debug)\.jsonl$/D',$name)&&is_file($dir.'/'.$name)&&!is_link($dir.'/'.$name))$files[]=$dir.'/'.$name;return $files;
     }
     public static function configure(string|bool|null $level=null):void{self::$level=is_bool($level)?($level?'maximum':'normal'):$level;self::$muted=false;}
     public static function level(?AppSettings $settings=null):string
@@ -88,10 +88,17 @@ class DebugLog
     {
         $bytes=0;foreach(self::files() as $path){clearstatcache(true,$path);$bytes+=(int)filesize(EncryptedFiles::file($path));}return ['bytes'=>$bytes,'limit'=>null,'warning_threshold'=>self::LIMIT];
     }
-    public static function download():void
+    public static function download(?array $migration=null):void
     {
+        $paths=[];
+        foreach(self::files() as $path){
+            $plain=EncryptedFiles::file($path);
+            if(!is_readable($plain))throw new \RuntimeException('Could not read the debug log.');
+            $paths[]=$plain;
+        }
         $app=Factory::getApplication();$app->setHeader('Content-Type','application/x-ndjson; charset=utf-8',true);$app->setHeader('Content-Disposition','attachment; filename="listingbridge-debug-'.gmdate('Ymd-His').'.jsonl"',true);$app->sendHeaders();
-        foreach(self::files() as $path){$file=fopen(EncryptedFiles::file($path),'rb');if(!$file)throw new \RuntimeException('Could not read the debug log.');
+        if($migration!==null)echo json_encode(['time'=>gmdate('c'),'event'=>'storage.pending','phase'=>$migration['phase']??'setup','done'=>(int)($migration['cursor']??0),'mode'=>$migration['mode']??null])."\n";
+        foreach($paths as $path){$file=fopen($path,'rb');if(!$file)throw new \RuntimeException('Could not read the debug log.');
             try{if(flock($file,LOCK_SH)){fpassthru($file);flock($file,LOCK_UN);}}finally{fclose($file);}}
 
     }

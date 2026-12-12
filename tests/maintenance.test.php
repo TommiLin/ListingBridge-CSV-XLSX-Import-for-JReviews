@@ -46,8 +46,15 @@ try{
  $db->exec('CREATE TABLE listingbridge_keys(fingerprint TEXT PRIMARY KEY,job_id TEXT,article_id INTEGER,status TEXT)');
  for($i=0;$i<1711;$i++)$db->insert('listingbridge_keys',['fingerprint'=>hash('sha256',(string)$i),'job_id'=>$active,'article_id'=>99,'status'=>'created']);
  $state=PrivateFiles::directory().'/'.str_repeat('b',32).'.purge.json';$paths[]=$state;$paths[]=$state.'.bak';file_put_contents($state,'{"phase":"preview"}');file_put_contents($state.'.bak','{"phase":"preview"}');
+ $retained=$make('finished',['save_job'=>true,'keep_rollback'=>true]);
+ for($i=0;$i<205;$i++)row($db,$retained,80000+$i);
+ $orphan=PrivateFiles::directory().'/'.bin2hex(random_bytes(16)).'.bundle';mkdir($orphan);
+ for($i=0;$i<205;$i++)file_put_contents($orphan.'/'.$i.'.png','fixture');
+ $log=PrivateFiles::directory().'/'.$retained.'.debug.jsonl';file_put_contents($log,'progressive');
+ $db->exec("UPDATE extensions SET params='{\"log_level\":\"progressive\"}'");
  $res=$m->run('all',true);while($res['more'])$res=$m->run('all',true);
  check(!(int)$db->value('SELECT COUNT(*) FROM listingbridge_keys')&&!(int)$db->value('SELECT COUNT(*) FROM listingbridge_profiles'),'All mode removes matching keys and profiles');
+ check(!is_dir($orphan)&&!is_file($log)&&!(int)$db->value('SELECT COUNT(*) FROM listingbridge_jobs')&&!(int)$db->value('SELECT COUNT(*) FROM listingbridge_rows'),'All mode alone clears retained jobs, rows, orphan bundles and logs');
  check(!is_file($state)&&!is_file($state.'.bak'),'Explicit full cleanup removes fresh completed recovery checkpoints');
  check($contentBefore===$db->rows('SELECT * FROM content'),'Imported content unchanged');
  echo "PASS: explicit cleanup scopes, confirmation, cross-owner job removal and preserved imported content\n";

@@ -32,6 +32,8 @@ try{
     DebugLog::write('detail',['source'=>['title'=>'visible','password'=>'secret-value'],'sql'=>"SELECT * WHERE title='private-value'"],new RuntimeException('password=hidden'),$settings);
     $body=file_get_contents($path);$record=json_decode(trim($body),true);checkDebug(isset($record['trace'])&&$record['source']['title']==='visible','Maximum records detail and trace');checkDebug(!str_contains($body,'secret-value')&&!str_contains($body,'private-value')&&!str_contains($body,'password=hidden'),'Credentials and SQL literals redacted');
     ob_start();DebugLog::download();checkDebug(ob_get_clean()===$body,'Exact download');
+    ob_start();DebugLog::download(['phase'=>'copy','token'=>'private-token','cursor'=>9]);$snapshot=ob_get_clean();
+    checkDebug(str_contains($snapshot,'storage.pending')&&!str_contains($snapshot,'private-token'),'Pending migration diagnostics exclude secrets');
     DebugLog::finish('fixture',$settings);checkDebug(DebugLog::info()['bytes']===0,'Maximum clears on completion');DebugLog::write('detail',[],null,$settings);checkDebug(DebugLog::info()['bytes']===0,'Completion remains empty in same request');
     $settings->logging('progressive');file_put_contents($path,str_repeat('x',DebugLog::LIMIT+1));DebugLog::write('detail',[],null,$settings);DebugLog::finish('fixture',$settings);checkDebug(DebugLog::info()['bytes']>DebugLog::LIMIT,'Progressive retains past threshold and completion');
     DebugLog::clear();checkDebug(DebugLog::info()['bytes']===0,'Manual reset available');
