@@ -851,6 +851,11 @@ class ImportService
     {
         return $this->db->withLock(function()use($id,$revision,$options){$job=$this->job($id);if((int)$job['revision']!==$revision||!$this->canExportTransfer($job))throw new \RuntimeException('Validate the job and refresh its status before preparing transfer media.',409);return ['transfer'=>(new TransferMedia($this->db))->prepare($job,$options)];});
     }
+    private function transferReport(string $id):array
+    {
+        $rows=$this->db->rows('SELECT `row_number`,`status`,`message` FROM '.$this->db->table('listingbridge_rows').' WHERE `job_id`='.$this->db->q($id).' ORDER BY `row_number`');
+        return array_map(static fn($row)=>['row_number'=>(int)$row['row_number'],'status'=>$row['status'],'message'=>DebugLog::clean($row['message'],1800)],$rows);
+    }
     public function downloadTransfer(string $id,int $revision): void
     {
         $job=$this->job($id);
@@ -891,7 +896,7 @@ class ImportService
             'delimiter'=>$sourceMeta['delimiter']??'auto','sheet'=>(int)($sourceMeta['prep']['sheet']??0),
             'settings'=>$settings,'categories'=>$paths,'sha256'=>$checksum,'transfer_options'=>$job['meta']['transfer_bundle']['options']??[], 'media_warnings'=>$job['meta']['transfer_bundle']['warnings']??[],
         ];
-        if(!empty($manifest['transfer_options']['report']))$manifest['report']=array_map(static fn($row)=>['row_number'=>(int)$row['row_number'],'status'=>$row['status'],'message'=>DebugLog::clean($row['message'],1800)],$this->db->rows('SELECT row_number,status,message FROM '.$this->db->table('listingbridge_rows').' WHERE job_id='.$this->db->q($id).' ORDER BY row_number'));
+        if(!empty($manifest['transfer_options']['report']))$manifest['report']=$this->transferReport($id);
         $destination=PrivateFiles::path(bin2hex(random_bytes(16)),'zip');
         try{
             TransferPackage::write($destination,$source,$manifest,(new TransferMedia($this->db))->ready($job));
