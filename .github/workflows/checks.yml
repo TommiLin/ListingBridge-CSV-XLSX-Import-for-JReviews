@@ -170,3 +170,31 @@ jobs:
         with:
           name: listingbridge-browser-results
           path: .browser-results
+
+  mariadb:
+    name: MariaDB transfer report
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mariadb:
+        image: mariadb:10.11.6
+        env:
+          MARIADB_ROOT_PASSWORD: listingbridge-ci
+          MARIADB_DATABASE: listingbridge_ci
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mbstring
+      - run: php tests/transfer-report-mariadb.test.php
+        env:
+          LB_TEST_MYSQL_DSN: mysql:host=127.0.0.1;port=3306;dbname=listingbridge_ci;charset=utf8mb4
+          LB_TEST_MYSQL_USER: root
+          LB_TEST_MYSQL_PASSWORD: listingbridge-ci

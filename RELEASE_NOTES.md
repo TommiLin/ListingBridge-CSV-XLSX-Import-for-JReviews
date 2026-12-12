@@ -5,6 +5,7 @@ for older installations. Install manually over an existing 1.0.8; do not uninsta
 
 - Added storage setup, resumable verified migration, browser access checks,
   configurable retention and optional authenticated private-file encryption.
+- Fixed MariaDB transfer report export by quoting the reserved row_number identifier.
 - Added transfer contents choices. Cached media are reused by default; optional
   missing downloads and 404 warnings do not block transfer archives.
 - Created-card rollback permanently removes owned cards and dependencies with
