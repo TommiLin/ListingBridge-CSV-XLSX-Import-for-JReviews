@@ -1,13 +1,13 @@
 <?php
 // Destructive protocol tests use only isolated SQLite and exact temporary fixtures.
 require __DIR__.'/cleanup.test.php';
-use Ratework\Component\Rateworkimport\Administrator\Service\{PurgeService,PurgeGateway,PrivateFiles,Database};
+use ListingBridge\Component\Listingbridge\Administrator\Service\{PurgeService,PurgeGateway,PrivateFiles,Database};
 class PurgeDatabase extends FixtureDatabase {
     public function __construct(){
         parent::__construct();$this->exec('ALTER TABLE content ADD catid INTEGER DEFAULT 0');$this->exec("ALTER TABLE content ADD note TEXT DEFAULT ''");
         $this->exec('CREATE TABLE jreviews_content(contentid INTEGER PRIMARY KEY)');$this->exec('CREATE TABLE jreviews_categories(id INTEGER,`option` TEXT)');
         $this->exec('CREATE TABLE jreviews_comments(id INTEGER PRIMARY KEY,pid INTEGER,mode TEXT)');$this->exec('CREATE TABLE jreviews_media(id INTEGER PRIMARY KEY,listing_id INTEGER,extension TEXT)');
-        foreach(['users','categories','jreviews_fields','rateworkimport_profiles'] as $table){$this->exec('CREATE TABLE '.$table.'(id INTEGER PRIMARY KEY)');$this->insert($table,['id'=>1]);}
+        foreach(['users','categories','jreviews_fields','listingbridge_profiles'] as $table){$this->exec('CREATE TABLE '.$table.'(id INTEGER PRIMARY KEY)');$this->insert($table,['id'=>1]);}
     }
 }
 class FixturePurgeGateway extends PurgeGateway {
@@ -21,7 +21,7 @@ if(file_exists($active))throw new RuntimeException('An unrelated test cleanup is
 $source=null;
 try{
     $db->insert('jreviews_categories',['id'=>9,'option'=>'com_content']);
-    foreach([1=>[42,''],2=>[9,''],3=>[42,'ordinary article'],4=>[42,'ratework-import:fixture']] as $id=>$scope)$db->insert('content',['id'=>$id,'catid'=>$scope[0],'note'=>$scope[1]]);
+    foreach([1=>[42,''],2=>[9,''],3=>[42,'ordinary article'],4=>[42,'listingbridge-import:fixture']] as $id=>$scope)$db->insert('content',['id'=>$id,'catid'=>$scope[0],'note'=>$scope[1]]);
     foreach([1,5] as $id)$db->insert('jreviews_content',['contentid'=>$id]);
     foreach([1,2] as $id)$db->insert('jreviews_comments',['id'=>$id,'pid'=>$id,'mode'=>'com_content']);
     foreach([1,2,5,8] as $id)$db->insert('jreviews_media',['id'=>$id,'listing_id'=>$id,'extension'=>'com_content']);
@@ -32,11 +32,11 @@ try{
     $db->insert('jreviews_comments',['id'=>3,'pid'=>1,'mode'=>'com_content']);rejects(fn()=>$purge->begin($state['token'],PurgeService::PHRASE,true),409);$db->exec('DELETE FROM jreviews_comments WHERE id=3');
     $other=new PurgeService($db,$actor+1,$gateway);rejects(fn()=>$other->begin($state['token'],PurgeService::PHRASE,true),404);
     $nativeLock=(new ReflectionClass(Database::class))->newInstanceWithoutConstructor();$nativeLock->driver=new class{public string $sql='';public bool $released=false;public function getPrefix(){return '';}public function quote($v){return "'".str_replace("'","''",$v)."'";}public function setQuery($sql){$this->sql=$sql;return $this;}public function loadResult(){if(str_contains($this->sql,'RELEASE_LOCK'))$this->released=true;return 1;}};
-    $purge->begin($state['token'],PurgeService::PHRASE,true);rejects(fn()=>PurgeService::assertIdle(),409);rejects(fn()=>$nativeLock->withLock(fn()=>throw new LogicException('Must not execute import write')),409);check($nativeLock->driver->released,'Native DB lock releases after purge barrier refusal');check($db->value('SELECT status FROM rateworkimport_jobs')==='archived','Confirmed cleanup invalidates import jobs before deletion');
+    $purge->begin($state['token'],PurgeService::PHRASE,true);rejects(fn()=>PurgeService::assertIdle(),409);rejects(fn()=>$nativeLock->withLock(fn()=>throw new LogicException('Must not execute import write')),409);check($nativeLock->driver->released,'Native DB lock releases after purge barrier refusal');check($db->value('SELECT status FROM listingbridge_jobs')==='archived','Confirmed cleanup invalidates import jobs before deletion');
     $gateway->fail=2;$partial=$purge->batch($state['token']);check($partial['done']===1&&isset($partial['error'])&&$partial['phase']==='running','Failure reports partial completion and retains a resumable barrier');check($db->value('SELECT COUNT(*) FROM content WHERE id=3')==1,'Ordinary article survives partial cleanup');
     $gateway->fail=0;$done=$purge->batch($state['token']);check($done['phase']==='complete'&&$done['done']===5,'Retry completes exact reviewed snapshot');check($gateway->removed===[1,2,4,5,8],'Completed listing is not repeated');PurgeService::assertIdle();
-    check(!$db->value('SELECT COUNT(*) FROM rateworkimport_jobs')&&!is_file($source),'Import records and exact source files are removed');
-    foreach(['users','categories','jreviews_fields','rateworkimport_profiles'] as $table)check($db->value('SELECT COUNT(*) FROM '.$table)==1,'Preserved '.$table);
+    check(!$db->value('SELECT COUNT(*) FROM listingbridge_jobs')&&!is_file($source),'Import records and exact source files are removed');
+    foreach(['users','categories','jreviews_fields','listingbridge_profiles'] as $table)check($db->value('SELECT COUNT(*) FROM '.$table)==1,'Preserved '.$table);
     check($db->value('SELECT COUNT(*) FROM content')==1,'Only ordinary non-JReviews article remains');check($purge->batch($state['token'])['phase']==='complete','Completion is idempotent');
     $db->insert('content',['id'=>7,'catid'=>9]);$state=$purge->preview();$purge->begin($state['token'],PurgeService::PHRASE,true);$stopped=$other->stop($state['token']);check($stopped['phase']==='stopped','Another Super User can release an abandoned cleanup');PurgeService::assertIdle();rejects(fn()=>$purge->batch($state['token']),409);check($db->value('SELECT id FROM content WHERE id=7')==7,'Stop performs no further deletion');
     $state=$purge->preview();$purge->begin($state['token'],PurgeService::PHRASE,true);

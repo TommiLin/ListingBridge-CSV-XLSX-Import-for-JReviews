@@ -1,5 +1,5 @@
 <?php
-namespace Ratework\Component\Rateworkimport\Administrator\Service;
+namespace ListingBridge\Component\Listingbridge\Administrator\Service;
 
 /** Website links accept common underscore subdomains; media download rules stay strict. */
 final class WebsiteUrl

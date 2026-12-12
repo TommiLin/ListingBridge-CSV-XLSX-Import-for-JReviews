@@ -1,5 +1,5 @@
 <?php
-namespace Ratework\Component\Rateworkimport\Administrator\Service;
+namespace ListingBridge\Component\Listingbridge\Administrator\Service;
 
 class MediaGateway
 {
@@ -28,7 +28,7 @@ class MediaGateway
 
     public function import(int $id,array $item): array
     {
-        if(!in_array($item['target'],MediaPlanner::TARGETS,true))throw new \RuntimeException('Неверное назначение медиа.');
+        if(!in_array($item['target'],MediaPlanner::TARGETS,true))throw new \RuntimeException('Invalid media destination.');
         $article=$this->verifyArticle($id,$item);
         $item['_access']=max(1,(int)($article['access']??1));
         $jr=str_starts_with($item['target'],'media_jr_');
@@ -41,12 +41,12 @@ class MediaGateway
         try {
             if($jr)return $this->jreviews->store($id,$item,$file);
             $relative=MediaPlanner::stem($id,$item).'.'.$file['extension'];$destination=JPATH_SITE.'/'.$relative;$directory=dirname($destination);
-            if(!is_dir($directory)&&!mkdir($directory,0755,true)&&!is_dir($directory))throw new \RuntimeException('Медиа Joomla: не удалось создать каталог изображений.');
+            if(!is_dir($directory)&&!mkdir($directory,0755,true)&&!is_dir($directory))throw new \RuntimeException('Joomla media: could not create the image directory.');
             $imagesRoot=realpath(JPATH_SITE.'/images');$resolved=realpath($directory);
-            if(!$imagesRoot||!$resolved||!str_starts_with(str_replace('\\','/',$resolved).'/',rtrim(str_replace('\\','/',$imagesRoot),'/').'/')||is_link($destination))throw new \RuntimeException('Медиа Joomla: недопустимый каталог сохранения.');
+            if(!$imagesRoot||!$resolved||!str_starts_with(str_replace('\\','/',$resolved).'/',rtrim(str_replace('\\','/',$imagesRoot),'/').'/')||is_link($destination))throw new \RuntimeException('Joomla media: invalid destination directory.');
             if(!is_file($destination)){
-                $temporary=tempnam($directory,'rw-');if($temporary===false)throw new \RuntimeException('Медиа Joomla: не удалось создать файл.');
-                try {if(!copy($file['path'],$temporary)||!rename($temporary,$destination))throw new \RuntimeException('Медиа Joomla: не удалось сохранить изображение.');chmod($destination,0644);}finally{if(is_file($temporary))unlink($temporary);}
+                $temporary=tempnam($directory,'lb-');if($temporary===false)throw new \RuntimeException('Joomla media: could not create the file.');
+                try {if(!copy($file['path'],$temporary)||!rename($temporary,$destination))throw new \RuntimeException('Joomla media: could not save the image.');chmod($destination,0644);}finally{if(is_file($temporary))unlink($temporary);}
             }
             $slot=$item['target']==='media_joomla_intro'?'image_intro':'image_fulltext';
             $this->articles->updateImages($id,$slot,$relative,$item['before']??'');
@@ -56,10 +56,10 @@ class MediaGateway
     private function verifyArticle(int $id,array $item): array
     {
         $article=$this->db->row('SELECT * FROM '.$this->db->table('content').' WHERE id='.$id);
-        if(!$article)throw new \RuntimeException('Материал для изображения удалён.');
-        if(isset($item['_category'])&&(int)$article['catid']!==(int)$item['_category'])throw new \RuntimeException('Категория материала изменилась перед загрузкой медиа.');
-        if(isset($item['_note'])&&($article['note']??'')!==$item['_note'])throw new \RuntimeException('Примечание материала изменилось перед загрузкой медиа.');
-        if(!empty($article['checked_out'])&&(int)$article['checked_out']!==(int)\Joomla\CMS\Factory::getApplication()->getIdentity()->id)throw new \RuntimeException('Материал редактируется другим пользователем.');
+        if(!$article)throw new \RuntimeException('The article for this image was deleted.');
+        if(isset($item['_category'])&&(int)$article['catid']!==(int)$item['_category'])throw new \RuntimeException('Article category changed before media upload.');
+        if(isset($item['_note'])&&($article['note']??'')!==$item['_note'])throw new \RuntimeException('Article note changed before media upload.');
+        if(!empty($article['checked_out'])&&(int)$article['checked_out']!==(int)\Joomla\CMS\Factory::getApplication()->getIdentity()->id)throw new \RuntimeException('Another user is editing this article.');
         return $article;
     }
 }

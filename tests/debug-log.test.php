@@ -12,8 +12,8 @@ namespace Joomla\CMS {
 namespace {
 define('JPATH_ROOT','listingbridge-debug-fixture-'.bin2hex(random_bytes(8)));
 define('LISTINGBRIDGE_STORAGE_PATH',rtrim(sys_get_temp_dir(),'/\\').'/'.JPATH_ROOT);
-spl_autoload_register(function($class){$prefix='Ratework\\Component\\Rateworkimport\\Administrator\\Service\\';if(str_starts_with($class,$prefix))require __DIR__.'/../component/admin/src/Service/'.substr($class,strlen($prefix)).'.php';});
-use Ratework\Component\Rateworkimport\Administrator\Service\{Database,AppSettings,DebugLog,PrivateFiles};
+spl_autoload_register(function($class){$prefix='ListingBridge\\Component\\Listingbridge\\Administrator\\Service\\';if(str_starts_with($class,$prefix))require __DIR__.'/../component/admin/src/Service/'.substr($class,strlen($prefix)).'.php';});
+use ListingBridge\Component\Listingbridge\Administrator\Service\{Database,AppSettings,DebugLog,PrivateFiles};
 class SettingsDatabase extends Database {
     public array $record=['extension_id'=>1,'params'=>'{"ui_language":"ru-RU","other":"preserved"}'];
     public function __construct(){}

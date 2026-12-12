@@ -1,5 +1,5 @@
 <?php
-namespace Ratework\Component\Rateworkimport\Administrator\Service;
+namespace ListingBridge\Component\Listingbridge\Administrator\Service;
 
 use Joomla\CMS\Factory;
 
@@ -16,12 +16,12 @@ class JReviewsMediaAdapter
     {
         if(!class_exists(\JReviews\App\Models\Media::class)) {
             $bootstrap=JPATH_SITE.'/components/com_jreviews/joomla.php';
-            if(!is_file($bootstrap))throw new \RuntimeException('Медиа JReviews: штатный загрузчик JReviews недоступен.');
+            if(!is_file($bootstrap))throw new \RuntimeException('JReviews media: native JReviews bootstrap is unavailable.');
             if(!defined('DS'))define('DS',DIRECTORY_SEPARATOR);
             require_once $bootstrap;
             if(class_exists(\JReviews\JReviews::class))\JReviews\JReviews::s2framework_is_not_active();
         }
-        if(!class_exists(\JReviews\App\Models\Media::class)||!class_exists(\JReviews\App\Models\TemporaryFile::class)||!class_exists(\FWDStorage::class))throw new \RuntimeException('Медиа JReviews: нужен штатный медиа-механизм JReviews 5.2 или новее.');
+        if(!class_exists(\JReviews\App\Models\Media::class)||!class_exists(\JReviews\App\Models\TemporaryFile::class)||!class_exists(\FWDStorage::class))throw new \RuntimeException('JReviews media: requires the native media system from JReviews 5.2 or later.');
     }
     private function find(int $id,array $item)
     {
@@ -30,7 +30,7 @@ class JReviewsMediaAdapter
         elseif(array_key_exists('policy',$item))$query->where('published',1)->where('approved',1);
         if(isset($item['expected_filename']))$query->whereRaw('BINARY filename = ?',[$item['expected_filename']]);
         $rows=$query->limit(2)->get();
-        if(count($rows)>1)throw new \RuntimeException('Медиа JReviews: неоднозначный маркер восстановления.');
+        if(count($rows)>1)throw new \RuntimeException('JReviews media: ambiguous recovery marker.');
         return $rows->first();
     }
     public function existing(int $id,array $item): ?array
@@ -40,20 +40,20 @@ class JReviewsMediaAdapter
         if(!$media)return null;
         $staged=isset($item['replacement_set']);
         $function=MediaPlanner::functionFor($item);
-        if(!$staged&&((int)$media->published!==1||(int)$media->approved!==1))throw new \RuntimeException('Импортированное медиа снято с публикации или не одобрено. Проверьте изображение в JReviews.');
+        if(!$staged&&((int)$media->published!==1||(int)$media->approved!==1))throw new \RuntimeException('The imported media is unpublished or not approved. Check the image in JReviews.');
         $path=$media->originalRelativePath();
-        if(!\FWDStorage::disk('jreviews:photo')->exists($path))throw new \RuntimeException('Файл импортированного изображения JReviews отсутствует в хранилище.');
+        if(!\FWDStorage::disk('jreviews:photo')->exists($path))throw new \RuntimeException('The imported JReviews image file is missing from storage.');
         if($staged)return $this->stagedResult($media,$path);
         if($policy){
             \FWDDB::transaction(fn()=>$this->applyPolicy($id,$item,$media));
         }elseif((string)$media->media_function!==$function){
-            if(empty($item['_replace_role'])||!in_array($function,['logo','cover'],true))throw new \RuntimeException('Роль или публикация импортированного медиа изменена. Проверьте изображение в JReviews.');
+            if(empty($item['_replace_role'])||!in_array($function,['logo','cover'],true))throw new \RuntimeException('The role or publication status of imported media changed. Check the image in JReviews.');
             \FWDDB::transaction(function()use($media,$id,$function){
                 $current=\JReviews\App\Models\Media::query()->where('media_id',$media->getKey())->lockForUpdate()->first();
-                if(!$current||(int)$current->published!==1||(int)$current->approved!==1)throw new \RuntimeException('Импортированное медиа снято с публикации или не одобрено. Проверьте изображение в JReviews.');
+                if(!$current||(int)$current->published!==1||(int)$current->approved!==1)throw new \RuntimeException('The imported media is unpublished or not approved. Check the image in JReviews.');
                 \JReviews\App\Models\Media::query()->where('listing_id',$id)->where('extension','com_content')->where('media_function',$function)->update(['media_function'=>null]);
                 $current->media_function=$function;
-                if(!$current->save())throw new \RuntimeException('Медиа JReviews: не удалось назначить роль изображения.');
+                if(!$current->save())throw new \RuntimeException('JReviews media: could not assign the image role.');
             });
         }
         $media->updateListingMediaAggregates($id,'com_content');
@@ -69,13 +69,13 @@ class JReviewsMediaAdapter
     {
         $mediaId=(int)$media->getKey();
         $media=$this->listingPhotos($id)->where('media_id',$mediaId)->lockForUpdate()->first();
-        if(!$media||(int)$media->published!==1||(int)$media->approved!==1)throw new \RuntimeException('Медиа недоступно для изменения.');
+        if(!$media||(int)$media->published!==1||(int)$media->approved!==1)throw new \RuntimeException('Media is unavailable for changes.');
         $other=$this->listingPhotos($id)->where('media_id','<>',$mediaId);
         $function=MediaPlanner::functionFor($item);
         $makeMain=!empty($item['make_main']);
         if($makeMain && !(int)$media->main_media && isset($item['before_main_ids'])){
             $actual=$this->mainMediaIds($id);
-            if($actual!==$item['before_main_ids'])throw new \RuntimeException('Главное медиа изменилось после проверки. Повторите проверку.');
+            if($actual!==$item['before_main_ids'])throw new \RuntimeException('The main media changed after validation. Validate again.');
         }
 
         if(array_key_exists('replace_media_id',$item)){
@@ -87,7 +87,7 @@ class JReviewsMediaAdapter
             $alreadyApplied=!$new&&(string)$media->media_function===$function&&$replace
                 &&!(clone $other)->where('media_id',$replace)->where('published',1)->exists();
             if(!$alreadyApplied && (int)($old?->getKey()??0)!==$replace){
-                throw new \RuntimeException('Заменяемое фото изменилось после проверки. Повторите проверку.');
+                throw new \RuntimeException('The image to replace changed after validation. Validate again.');
             }
             if(!$alreadyApplied&&$old){
                 $makeMain=$makeMain||(int)$old->main_media===1;
@@ -158,7 +158,7 @@ class JReviewsMediaAdapter
                         ||$row['import_marker']!==MediaPlanner::importMarker($id,$item)
                         ||($row['filename']!==($item['expected_filename']??$row['filename']))
                         ||!$this->storedFileMatches($row,$item['result'])){
-                        throw new \RuntimeException('Новое фото JReviews недоступно. Замена медиа остановлена.');
+                        throw new \RuntimeException('The new JReviews image is unavailable. Media replacement stopped.');
                     }
                     $new[$mediaId]['stored']=$row;
                 }elseif((int)$row['retire_media']===1){
@@ -169,7 +169,7 @@ class JReviewsMediaAdapter
             }
 
             foreach($new as &$item){
-                if(!isset($item['stored']))throw new \RuntimeException('В наборе JReviews отсутствуют новые фото.');
+                if(!isset($item['stored']))throw new \RuntimeException('The JReviews media set contains no new images.');
                 $function=MediaPlanner::functionFor($item);
                 if($scope==='main'){
                     $function=$item['make_main']?($expected?$mainRole:$function):'';
@@ -184,7 +184,7 @@ class JReviewsMediaAdapter
             unset($item);
             if($applied&&!$current)return;
             if(!JobJournal::same($expected,$current)){
-                throw new \RuntimeException('Медиа карточки изменились после проверки. Замена остановлена.');
+                throw new \RuntimeException('The listing media changed after validation. Replacement stopped.');
             }
             if($expected){
                 $db->update('jreviews_media',['published'=>0,'media_function'=>null,'main_media'=>0],
@@ -228,7 +228,7 @@ class JReviewsMediaAdapter
             if(isset($expected['metadata_hash'])&&!hash_equals($expected['metadata_hash'],hash('sha256',(string)$media->getRawOriginal('metadata'))))return 'protected';
             if(isset($expected['marker'])){
                 $metadata=is_array($media->metadata)?$media->metadata:(json_decode((string)$media->getRawOriginal('metadata'),true)?:[]);
-                if(($metadata['ratework_import']??'')!==$expected['marker'])return 'protected';
+                if(LegacyMigration::mediaMarker($metadata)!==$expected['marker'])return 'protected';
             }
             if(\JReviews\App\Models\Media::query()->where('media_id','<>',$media->getKey())->where('filename',$media->filename)->where('rel_path',$media->rel_path)->where('file_extension',$media->file_extension)->exists())return 'protected';
             $path=$media->originalRelativePath();
@@ -247,19 +247,19 @@ class JReviewsMediaAdapter
         $staged=isset($item['replacement_set']);
         $uniquePath=$policy||$this->listingPhotos($id)->whereRaw(MediaPlanner::markerSql().' = ?',[$marker])->exists();
         $saved=false;
-        $folder='rw-'.bin2hex(random_bytes(16));$base=isset($item['filename_mode'])?MediaPlanner::filename($id,$item):'image';$filename=$base.'.'.$file['extension'];$media=null;$disk=\JReviews\App\Models\TemporaryFile::disk();
+        $folder='lb-'.bin2hex(random_bytes(16));$base=isset($item['filename_mode'])?MediaPlanner::filename($id,$item):'image';$filename=$base.'.'.$file['extension'];$media=null;$disk=\JReviews\App\Models\TemporaryFile::disk();
         try {
-            if(!$disk->putFileAs($folder,new \FWD\Illuminate\Http\File($file['path']),$filename))throw new \RuntimeException('Медиа JReviews: не удалось сохранить временное изображение.');
+            if(!$disk->putFileAs($folder,new \FWD\Illuminate\Http\File($file['path']),$filename))throw new \RuntimeException('JReviews media: could not store the temporary image.');
             \JReviews\App\Models\TemporaryFile::query()->create(['user_id'=>$user,'folder'=>$folder,'filename'=>$filename,'mime_type'=>$file['mime'],'size'=>$file['size'],'meta'=>json_encode(['mediableId'=>$id,'mediableModel'=>\JReviews\App\Models\Listing::class],JSON_THROW_ON_ERROR),'object_hash'=>hash('sha256',$folder)]);
             $media=isset($item['filename_mode'])?new ImportedJReviewsMedia:new \JReviews\App\Models\Media;
-            if($media instanceof ImportedJReviewsMedia){$media->rateworkFilename=$base;$media->rateworkDirectoryKey=$uniquePath?hash('sha256',$marker.$folder):$marker;}
-            $media->forceFill(['listing_id'=>$id,'review_id'=>0,'extension'=>'com_content','media_type'=>'photo','media_function'=>$staged?null:($policy?'':MediaPlanner::functionFor($item)),'main_media'=>0,'user_id'=>$user,'title'=>'','description'=>'','approved'=>1,'published'=>$staged?0:1,'access'=>$item['_access']??1,'metadata'=>['ratework_import'=>$marker],'tmp_id'=>$folder,'tmp_directory'=>$folder]);
+            if($media instanceof ImportedJReviewsMedia){$media->listingBridgeFilename=$base;$media->listingBridgeDirectoryKey=$uniquePath?hash('sha256',$marker.$folder):$marker;}
+            $media->forceFill(['listing_id'=>$id,'review_id'=>0,'extension'=>'com_content','media_type'=>'photo','media_function'=>$staged?null:($policy?'':MediaPlanner::functionFor($item)),'main_media'=>0,'user_id'=>$user,'title'=>'','description'=>'','approved'=>1,'published'=>$staged?0:1,'access'=>$item['_access']??1,'metadata'=>['listingbridge_import'=>$marker],'tmp_id'=>$folder,'tmp_directory'=>$folder]);
             \FWDDB::transaction(function()use($media,$id,$item,$policy,$staged){
-                if(!$media->save())throw new \RuntimeException('Медиа JReviews не сохранено.');
+                if(!$media->save())throw new \RuntimeException('JReviews media was not saved.');
                 if(isset($item['expected_filename'])&&(string)$media->filename!==$item['expected_filename']){
-                    throw new \RuntimeException('JReviews сохранил фото под другим именем. Замена не выполнена.');
+                    throw new \RuntimeException('JReviews saved the image under another filename. Replacement stopped.');
                 }
-                if(!\FWDStorage::disk('jreviews:photo')->exists($media->originalRelativePath()))throw new \RuntimeException('Файл JReviews отсутствует в хранилище.');
+                if(!\FWDStorage::disk('jreviews:photo')->exists($media->originalRelativePath()))throw new \RuntimeException('The JReviews file is missing from storage.');
                 if($staged){
                     $this->listingPhotos($id)->where('media_id',$media->getKey())->update(['published'=>0,'main_media'=>0,'media_function'=>null]);
                 }elseif($policy){

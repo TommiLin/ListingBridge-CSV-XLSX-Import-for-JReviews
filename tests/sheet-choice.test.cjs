@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 require(require('node:path').resolve('component/media/js/dashboard.js'));
-const nodes={};const app=new globalThis.RateworkImportApp({}, {getElementById:id=>nodes[id]??={value:'',checked:false,dataset:{transferMessage:'Restored'}}},async()=>{throw Error('Unexpected fetch')});
+const nodes={};const app=new globalThis.ListingBridgeApp({}, {getElementById:id=>nodes[id]??={value:'',checked:false,dataset:{transferMessage:'Restored'}}},async()=>{throw Error('Unexpected fetch')});
 for(const name of ['renderOptionValues','renderMapping','renderButtons','selectTab'])app[name]=()=>{};
 app.messages=[];app.notify=message=>app.messages.push(message);app.readOptionValues=async()=>{};app.accept=data=>app.job=data.job;
 const uploaded={id:'workbook',status:'uploaded',revision:1,sheets:[{id:0,name:'First'},{id:1,name:'Second'}],transfer_pending:false};

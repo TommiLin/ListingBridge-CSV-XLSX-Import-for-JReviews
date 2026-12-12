@@ -1,5 +1,5 @@
 <?php
-namespace Ratework\Component\Rateworkimport\Administrator\Service;
+namespace ListingBridge\Component\Listingbridge\Administrator\Service;
 use Joomla\CMS\Factory;
 
 /** Private level-based JSONL diagnostics with explicit retention and credential redaction. */
@@ -11,9 +11,10 @@ class DebugLog
     private static bool $muted=false;
     private static ?string $job=null;
     private static array $secrets=[];
+    public static function systemName():string{return 'listingbridge-'.substr(hash('sha256',(string)Factory::getApplication()->get('secret')),0,16).'-debug.jsonl';}
     public static function scope(?string $id):void{self::$secrets=[];self::$job=is_string($id)&&preg_match('/^[a-f0-9]{32}$/D',$id)?$id:null;self::$muted=false;}
     public static function files():array{
-        $dir=PrivateFiles::directory();$files=[];foreach(scandir($dir)?:[] as $name)if(preg_match('/^(?:listingbridge-debug|[a-f0-9]{32}\.debug)\.jsonl$/D',$name)&&is_file($dir.'/'.$name)&&!is_link($dir.'/'.$name))$files[]=$dir.'/'.$name;return $files;
+        $dir=PrivateFiles::directory();$files=[];foreach(scandir($dir)?:[] as $name)if(preg_match('/^(?:listingbridge-(?:[a-f0-9]{16}-)?debug|[a-f0-9]{32}\.debug)\.jsonl$/D',$name)&&is_file($dir.'/'.$name)&&!is_link($dir.'/'.$name))$files[]=$dir.'/'.$name;return $files;
     }
     public static function configure(string|bool|null $level=null):void{self::$level=is_bool($level)?($level?'maximum':'normal'):$level;self::$muted=false;}
     public static function level(?AppSettings $settings=null):string
@@ -33,9 +34,9 @@ class DebugLog
     }
     public static function path():string
     {
-        $path=PrivateFiles::directory().'/'.(self::$job?self::$job.'.debug':'listingbridge-debug').'.jsonl';
+        $path=PrivateFiles::directory().'/'.(self::$job?self::$job.'.debug.jsonl':self::systemName());
         if(is_link($path))throw new \RuntimeException('Invalid debug log path.');
-        return $path;
+        return EncryptedFiles::file($path);
     }
     public static function clean(string $text,int $limit=1800):string
     {
@@ -53,7 +54,7 @@ class DebugLog
             if(isset($context['job_id'])&&preg_match('/^[a-f0-9]{32}$/D',(string)$context['job_id']))self::$job=$context['job_id'];
             $secrets=self::$secrets;$collect=function($values,bool $sensitive=false)use(&$collect,&$secrets){foreach($values as $key=>$value){$hidden=$sensitive||(bool)preg_match('/password|passwd|secret|token|authorization|cookie|csrf|api[_-]?key|private[_-]?key/i',(string)$key);if(is_array($value))$collect($value,$hidden);elseif($hidden&&is_string($value)&&$value!=='')$secrets[]=$value;}};$collect($context);self::$secrets=array_values(array_unique($secrets));
             $mask=function($value)use(&$mask,$secrets){if(is_array($value)){foreach($value as &$v)$v=$mask($v);unset($v);}elseif(is_string($value)){foreach($secrets as $secret)if($value===$secret)$value='[redacted]';elseif(strlen($secret)>=4)$value=str_replace($secret,'[redacted]',$value);}return $value;};$context=$mask($context);
-            $important=$error!==null||in_array($event,['import.started','import.batch','import.finished','upload.accepted','job.retry','purge.begin','purge.error','log.level'],true);
+            $important=$error!==null||in_array($event,['import.started','import.batch','import.finished','upload.accepted','job.retry','purge.begin','purge.error','log.level','job.action.row','job.action.completed'],true);
             if(!$detailed&&!$important)return;
             $record=['time'=>gmdate('c'),'version'=>UpdateStatus::VERSION,'level'=>$level,'event'=>$event];
             $keys=['diagnostic_id','category_id','asset_id','effective_parent_id','asset_found','asset_name','parent_id','lft','rgt','op','job_id','row_id','article_id','revision','duration_ms','actor','count','done','status'];
@@ -79,18 +80,18 @@ class DebugLog
     }
     private static function clearFile(string $path):void
     {
-        if(!is_file($path))return;$file=fopen($path,'r+b');if(!$file)throw new \RuntimeException('Could not open the debug log.');
+        if(!is_file($path))return;$path=EncryptedFiles::file($path);$file=fopen($path,'r+b');if(!$file)throw new \RuntimeException('Could not open the debug log.');
         try{if(!flock($file,LOCK_EX))throw new \RuntimeException('Debug log is busy.');if(!ftruncate($file,0))throw new \RuntimeException('Could not reset the debug log.');fflush($file);flock($file,LOCK_UN);}finally{fclose($file);}
     }
     public static function clear():array{foreach(self::files() as $path)self::clearFile($path);return self::info();}
     public static function info():array
     {
-        $bytes=0;foreach(self::files() as $path){clearstatcache(true,$path);$bytes+=(int)filesize($path);}return ['bytes'=>$bytes,'limit'=>null,'warning_threshold'=>self::LIMIT];
+        $bytes=0;foreach(self::files() as $path){clearstatcache(true,$path);$bytes+=(int)filesize(EncryptedFiles::file($path));}return ['bytes'=>$bytes,'limit'=>null,'warning_threshold'=>self::LIMIT];
     }
     public static function download():void
     {
         $app=Factory::getApplication();$app->setHeader('Content-Type','application/x-ndjson; charset=utf-8',true);$app->setHeader('Content-Disposition','attachment; filename="listingbridge-debug-'.gmdate('Ymd-His').'.jsonl"',true);$app->sendHeaders();
-        foreach(self::files() as $path){$file=fopen($path,'rb');if(!$file)throw new \RuntimeException('Could not read the debug log.');
+        foreach(self::files() as $path){$file=fopen(EncryptedFiles::file($path),'rb');if(!$file)throw new \RuntimeException('Could not read the debug log.');
             try{if(flock($file,LOCK_SH)){fpassthru($file);flock($file,LOCK_UN);}}finally{fclose($file);}}
 
     }

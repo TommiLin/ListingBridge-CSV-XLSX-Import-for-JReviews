@@ -1,11 +1,19 @@
 # ListingBridge 1.0.8
 
-- Add Ukrainian interface selection and automatic Joomla locale detection, translated template labels and 710 dynamic messages.
-- Replace the settings emoji with a consistent inline Material-style SVG icon.
-- Store private job data inside Joomla tmp/listingbridge-private-<site hash>. Migrate previous configured storage with verified copies before switching the saved path.
-- Generate Apache/IIS access protection. Verify HTTP access is denied before migration; Nginx may require a server deny rule. Existing storage remains configured if verification fails.
-- Exclude storage protection files from data-size inventory and hold the shared import lock across migration and path persistence.
+Replacement build with the ListingBridge extension identity and a migration bridge
+for older installations. Install manually over an existing 1.0.8; do not uninstall.
 
-Validation: PHP 8.1–8.5 regression matrix, browser scenarios including Ukrainian desktop/dark mobile, ZIP integrity, manifests, update feeds and SHA-256 checksums. Native web-server protection and production upgrades have not been tested on a live site.
+- Added storage setup, resumable verified migration, browser access checks,
+  configurable retention and optional authenticated private-file encryption.
+- Added transfer contents choices. Cached media are reused by default; optional
+  missing downloads and 404 warnings do not block transfer archives.
+- Created-card rollback permanently removes owned cards and dependencies with
+  retry checkpoints and conflict checks. Update rollback restores mapped fields.
+- Counter tiles and result filters work during active imports.
+- Moved multilingual catalogs outside English implementation code and expanded
+  regression and actual-template browser coverage.
 
-Install over the existing component. Back up retained job storage with the site. If in-site protection cannot be verified, configure web-server access denial and retry installation.
+Back up the database, storage and Joomla site secret before upgrading. Encryption
+requires PHP sodium; exported ZIPs and database records are not encrypted. Internal
+storage must be backed up before component uninstall. Native production upgrade
+and JReviews storage integration still require staging-site verification.

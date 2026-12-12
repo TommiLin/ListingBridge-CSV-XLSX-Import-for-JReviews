@@ -4,7 +4,7 @@ class SettingsGuardApp extends FakeApp {
     public string $operation='getsettings';
     public function getCmd($key,$default){return $key==='op'?$this->operation:$default;}
 }
-foreach(['getsettings','storageinfo','maintenance','setupdatechecks','setloglevel','setdebug','resetdebug','downloaddebug','purgepreview','purgebegin','purgebatch','purgestop'] as $operation){
+foreach(['storageprobe','storagebegin','storageconfirm','storagebatch','storagestop','getsettings','storageinfo','maintenance','setupdatechecks','setloglevel','setdebug','resetdebug','downloaddebug','purgepreview','purgebegin','purgebatch','purgestop'] as $operation){
     $app=new SettingsGuardApp;$app->operation=$operation;
     $app->allowed=false;expect(false,request($app)['success']);
     $app->allowed=true;$app->method='GET';expect(false,request($app)['success']);

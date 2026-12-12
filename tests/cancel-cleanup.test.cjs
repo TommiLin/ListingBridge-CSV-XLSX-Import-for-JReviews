@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 require(require('node:path').resolve('component/media/js/dashboard.js'));
 function fixture(){
   const nodes={};const doc={getElementById:id=>nodes[id]??=( {files:[],value:'',checked:false,hidden:false,disabled:false})};
-  const app=new globalThis.RateworkImportApp({},doc,()=>{throw Error('Unexpected request')});
+  const app=new globalThis.ListingBridgeApp({},doc,()=>{throw Error('Unexpected request')});
   for(const method of ['renderButtons','renderJob','scrollToDashboard','selectTab'])app[method]=()=>{};
   app.messages=[];app.notify=(text,error)=>app.messages.push({text,error});app.loadCatalog=async()=>{};app.prepareFile=async()=>{};app.accept=data=>app.job=data.job;
   app.$('file').files=[{name:'sample.csv'}];return app;

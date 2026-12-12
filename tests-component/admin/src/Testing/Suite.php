@@ -1,13 +1,13 @@
 <?php
-namespace Ratework\Component\Listingbridgetests\Administrator\Testing;
-use Ratework\Component\Rateworkimport\Administrator\Service\CsvFile;
-use Ratework\Component\Rateworkimport\Administrator\Service\RowPlanner;
-use Ratework\Component\Rateworkimport\Administrator\Service\XmlFragments;
-use Ratework\Component\Rateworkimport\Administrator\Service\XlsxFile;
-use Ratework\Component\Rateworkimport\Administrator\Service\PrivateFiles;
-use Ratework\Component\Rateworkimport\Administrator\Service\MediaNamer;
-use Ratework\Component\Rateworkimport\Administrator\Service\ImportService;
-use Ratework\Component\Rateworkimport\Administrator\Service\I18n;
+namespace ListingBridge\Component\Listingbridgetests\Administrator\Testing;
+use ListingBridge\Component\Listingbridge\Administrator\Service\CsvFile;
+use ListingBridge\Component\Listingbridge\Administrator\Service\RowPlanner;
+use ListingBridge\Component\Listingbridge\Administrator\Service\XmlFragments;
+use ListingBridge\Component\Listingbridge\Administrator\Service\XlsxFile;
+use ListingBridge\Component\Listingbridge\Administrator\Service\PrivateFiles;
+use ListingBridge\Component\Listingbridge\Administrator\Service\MediaNamer;
+use ListingBridge\Component\Listingbridge\Administrator\Service\ImportService;
+use ListingBridge\Component\Listingbridge\Administrator\Service\I18n;
 final class Suite
 {
     // Keep non-Latin UTF-8 coverage while using English-only source text.
@@ -40,7 +40,7 @@ final class Suite
         };
         if(!$catalog && !is_file($root.'/src/Service/CsvFile.php'))return [['id'=>$selected??'installation','name'=>'Installed importer','status'=>'FAIL','message'=>'Install ListingBridge first','duration'=>0]];
         $test('Installed importer',static function()use($root){if(!is_file($root.'/src/Service/CsvFile.php'))throw new \RuntimeException('Install ListingBridge first');});
-        if(!$catalog)foreach(['StorageLocation','CsvFile','RowPlanner','XmlFragments','XlsxFile','PrivateFiles','MediaNamer','ImportService','Translations','I18n'] as $class){$fqcn='Ratework\\Component\\Rateworkimport\\Administrator\\Service\\'.$class;if(!class_exists($fqcn))require_once $root.'/src/Service/'.$class.'.php';}
+        if(!$catalog)foreach(['StorageLocation','EncryptedFiles','LegacyMigration','ImportLexicon','CsvFile','RowPlanner','XmlFragments','XlsxFile','PrivateFiles','MediaNamer','ImportService','Translations','I18n'] as $class){$fqcn='ListingBridge\\Component\\Listingbridge\\Administrator\\Service\\'.$class;if(!class_exists($fqcn))require_once $root.'/src/Service/'.$class.'.php';}
         $test('CSV mapping ignores empty values',static fn()=>self::same(['title'=>'Demo'],CsvFile::map(['Demo',''],[0=>'title',1=>'introtext'],2,false)));
         $test('CSV explicit clear',static fn()=>self::same(['title'=>''],CsvFile::map(['','X'],[0=>'title'],2,true)));// blank records intentionally skipped
         $test('CSV column mismatch rejected',static fn()=>self::rejects(static fn()=>CsvFile::map(['A','B'],[0=>'title'],1,false)));
@@ -84,7 +84,7 @@ final class Suite
         $test('Private path rejects traversal',static fn()=>self::rejects(static fn()=>PrivateFiles::path('../../evil','csv')));
         $test('Media stable numeric name',static fn()=>self::same('255',MediaNamer::baseName('numeric','','',str_repeat('0',30).'ff')));
         $test('Result filter statuses',static function(){foreach(['staged'=>['staged'],'created'=>['created'],'updated'=>['updated'],'skipped_only'=>['skipped'],'all'=>[]] as $filter=>$statuses)self::same($statuses,ImportService::RESULT_FILTERS[$filter]??null);});
-        $test('Release manifest identity and version',static function()use($root){$path=is_file($root.'/rateworkimport.xml')?$root.'/rateworkimport.xml':(is_file($root.'/com_rateworkimport.xml')?$root.'/com_rateworkimport.xml':$root.'/../com_rateworkimport.xml');$m=simplexml_load_file($path);if(!preg_match('/^\d+\.\d+\.\d+$/',(string)$m->version))throw new \RuntimeException('Expected stable version');if(!str_starts_with((string)$m->updateservers->server,'https://github.com/TommiLin/ListingBridge-CSV-XLSX-Import-for-JReviews/releases/'))throw new \RuntimeException('Missing GitHub update channel');self::same('Ratework\\Component\\Rateworkimport',(string)$m->namespace);});
+        $test('Release manifest identity and version',static function()use($root){$path=is_file($root.'/listingbridge.xml')?$root.'/listingbridge.xml':(is_file($root.'/com_listingbridge.xml')?$root.'/com_listingbridge.xml':$root.'/../com_listingbridge.xml');$m=simplexml_load_file($path);if(!preg_match('/^\d+\.\d+\.\d+$/',(string)$m->version))throw new \RuntimeException('Expected stable version');if(!str_starts_with((string)$m->updateservers->server,'https://github.com/TommiLin/ListingBridge-CSV-XLSX-Import-for-JReviews/releases/'))throw new \RuntimeException('Missing GitHub update channel');self::same('ListingBridge\\Component\\Listingbridge',(string)$m->namespace);});
         return $out;
     }
 }

@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/../component/admin/src/Service/UpdateStatus.php';
-use Ratework\Component\Rateworkimport\Administrator\Service\UpdateStatus;
+use ListingBridge\Component\Listingbridge\Administrator\Service\UpdateStatus;
 function release(string $v): array {return ['tag_name'=>'v'.$v,'draft'=>false,'prerelease'=>false,'assets'=>[['name'=>'listingbridge-'.$v.'.zip','state'=>'uploaded']]];}
 $cases=[];
 foreach([['1.0.3','current'],['1.0.4','update'],['1.0.2','current'],['1.10.0','update']] as [$version,$expected])$cases[]=[$expected,[200,json_encode(release($version))]];

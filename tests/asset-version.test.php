@@ -1,8 +1,8 @@
 <?php
 require __DIR__.'/../component/admin/src/Service/UpdateStatus.php';
 require __DIR__.'/../component/admin/src/Service/AssetVersion.php';
-use Ratework\Component\Rateworkimport\Administrator\Service\AssetVersion;
-use Ratework\Component\Rateworkimport\Administrator\Service\UpdateStatus;
+use ListingBridge\Component\Listingbridge\Administrator\Service\AssetVersion;
+use ListingBridge\Component\Listingbridge\Administrator\Service\UpdateStatus;
 $path=tempnam(sys_get_temp_dir(),'lb-asset-');
 function verify($condition){if(!$condition)throw new RuntimeException('Asset cache regression');}
 try{

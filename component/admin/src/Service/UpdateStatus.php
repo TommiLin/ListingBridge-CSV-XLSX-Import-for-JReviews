@@ -1,5 +1,5 @@
 <?php
-namespace Ratework\Component\Rateworkimport\Administrator\Service;
+namespace ListingBridge\Component\Listingbridge\Administrator\Service;
 use Joomla\Http\HttpFactory;
 /** Read-only GitHub status. Never installs or downloads extension code. */
 final class UpdateStatus

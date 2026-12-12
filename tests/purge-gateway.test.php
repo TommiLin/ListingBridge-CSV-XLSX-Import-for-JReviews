@@ -27,7 +27,7 @@ namespace Joomla\CMS\Table {
 namespace {
 class FWDStorage {}
 require __DIR__.'/staging.test.php';
-use Ratework\Component\Rateworkimport\Administrator\Service\PurgeGateway;
+use ListingBridge\Component\Listingbridge\Administrator\Service\PurgeGateway;
 class NativeRelation {
     public static $db;public static array $events=[];private array $where=[];
     public function __construct(private string $table,string $key,int $id){$this->where[]=$key.'='.$id;}

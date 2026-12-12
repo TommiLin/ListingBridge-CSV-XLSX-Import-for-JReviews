@@ -18,15 +18,15 @@ namespace {
     class MediaRecord {
         public int $media_id=11,$listing_id=42,$review_id=0,$published=0,$main_media=0;
         public string $extension='com_content',$media_type='photo',$media_function='',$filename='fixture',$rel_path='owned/',$file_extension='jpg';
-        public array $metadata=['ratework_import'=>'owned-marker'];public bool $deleted=false;
+        public array $metadata=['listingbridge_import'=>'owned-marker'];public bool $deleted=false;
         public function getRawOriginal($key){return json_encode($this->metadata);}
         public function getKey(){return $this->media_id;}
         public function originalRelativePath(){return $this->rel_path.$this->filename.'.'.$this->file_extension;}
         public function delete(){$this->deleted=true;return true;}
     }
-    $adapter=new \Ratework\Component\Rateworkimport\Administrator\Service\JReviewsMediaAdapter;
+    $adapter=new \ListingBridge\Component\Listingbridge\Administrator\Service\JReviewsMediaAdapter;
     $expected=['media_id'=>11,'listing_id'=>42,'marker'=>'owned-marker','filename'=>'fixture','rel_path'=>'owned/','file_extension'=>'jpg'];
-    foreach(['published'=>1,'main_media'=>1,'media_function'=>'logo','listing_id'=>43,'review_id'=>1,'extension'=>'other','media_type'=>'video','filename'=>'changed','rel_path'=>'other/','file_extension'=>'png','metadata'=>['ratework_import'=>'other']] as $field=>$value){
+    foreach(['published'=>1,'main_media'=>1,'media_function'=>'logo','listing_id'=>43,'review_id'=>1,'extension'=>'other','media_type'=>'video','filename'=>'changed','rel_path'=>'other/','file_extension'=>'png','metadata'=>['listingbridge_import'=>'other']] as $field=>$value){
         $record=new MediaRecord;$record->$field=$value;\JReviews\App\Models\Media::$record=$record;
         check($adapter->removeUnpublished($db,$expected)==='protected'&&!$record->deleted,'Protect media by '.$field);
     }

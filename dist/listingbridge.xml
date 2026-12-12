@@ -3,7 +3,7 @@
   <update>
     <name>ListingBridge — CSV &amp; XLSX Import for JReviews</name>
     <description>Stable release</description>
-    <element>com_rateworkimport</element>
+    <element>com_listingbridge</element>
     <type>component</type>
     <client>administrator</client>
     <version>1.0.8</version>
@@ -16,6 +16,24 @@
     </tags>
     <targetplatform name="joomla" version="(5|6)\..*" />
     <php_minimum>8.1.0</php_minimum>
-    <sha256>af13de95ba2e7c66fac762ec8df06fc45216a2b9506b14bd5cebd96d82c23fd4</sha256>
+    <sha256>f467147d625122fdfa184dfffc6462d4048250437b0b4c86e126de8809405b90</sha256>
+  </update>
+  <update>
+    <name>ListingBridge — CSV &amp; XLSX Import for JReviews</name>
+    <description>Stable release</description>
+    <element>com_rateworkimport</element>
+    <type>component</type>
+    <client>administrator</client>
+    <version>1.0.8</version>
+    <infourl>https://github.com/TommiLin/ListingBridge-CSV-XLSX-Import-for-JReviews/releases/tag/v1.0.8</infourl>
+    <downloads>
+      <downloadurl type="full" format="zip">https://github.com/TommiLin/ListingBridge-CSV-XLSX-Import-for-JReviews/releases/download/v1.0.8/listingbridge-legacy-update-1.0.8.zip</downloadurl>
+    </downloads>
+    <tags>
+      <tag>stable</tag>
+    </tags>
+    <targetplatform name="joomla" version="(5|6)\..*" />
+    <php_minimum>8.1.0</php_minimum>
+    <sha256>c93d8098342fdccca599682b47eebd6d6cb8252b95195e3e5906d004fbf62763</sha256>
   </update>
 </updates>

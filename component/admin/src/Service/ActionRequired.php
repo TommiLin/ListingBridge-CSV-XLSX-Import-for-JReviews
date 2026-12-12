@@ -1,5 +1,5 @@
 <?php
-namespace Ratework\Component\Rateworkimport\Administrator\Service;
+namespace ListingBridge\Component\Listingbridge\Administrator\Service;
 
 /** A pending mapping decision, rather than invalid input or an import failure. */
 class ActionRequired extends \RuntimeException
