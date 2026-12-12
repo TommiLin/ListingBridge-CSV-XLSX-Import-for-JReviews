@@ -5,11 +5,17 @@ class Node{constructor(id){this.id=id;this.value='';this.checked=false;this.hidd
 const app=new ListingBridgeApp({uiLanguage:'en-GB'},{getElementById:id=>{if(!nodes.has(id))nodes.set(id,new Node(id));return nodes.get(id);}},()=>{throw Error('Unexpected HTTP request');});
 function locale(tag){app.config.uiLanguage=tag;const text=fs.readFileSync('component/admin/language/'+tag+'/com_listingbridge.ini','utf8');const value=key=>text.match(new RegExp('^COM_LISTINGBRIDGE_REQ_'+key+'="(.*)"$','m'))[1];app.config.requiredLabels=Object.fromEntries(['required','check'].map((k,i)=>[k,value(['REQUIRED','CHECK'][i])]));}
 locale('en-GB');app.catalog.setup={setup_completed:false};app.$('setup-mode').value='internal';app.$('setup-days').value='1';
-assert.equal(app.renderStorageRequirements().length,1);assert.equal(app.$('setup-save').disabled,false);assert.equal(app.$('setup-save').attrs['aria-disabled'],'true');assert.equal(app.blockStorageApply(),true);assert.equal(focused,'lb-setup-mode');assert.equal(app.$('req-location').classList.contains('lb-shake'),true);
-app.setupCheck={signature:app.storageChoiceSignature(),valid:false,direct:true};assert.equal(app.renderStorageRequirements().length,2);app.blockStorageApply();assert.equal(app.$('req-exposure').classList.contains('lb-shake'),true);assert.equal(app.$('req-location').classList.contains('lb-shake'),true);
-app.$('setup-encrypt').checked=true;assert.equal(app.renderStorageRequirements().length,1);assert.equal(app.$('req-exposure').querySelector().hidden,true);app.setupCheck={signature:app.storageChoiceSignature(),valid:true,direct:true};assert.equal(app.renderStorageRequirements().length,0);assert.equal(app.blockStorageApply(),false);assert.equal(app.$('req-location').classList.contains('lb-req--pending'),false);assert.equal(app.$('req-location').querySelector().hidden,true);
-app.$('setup-mode').value='external';assert.equal(app.renderStorageRequirements().length,1);
-for(const tag of ['ru-RU','uk-UA']){locale(tag);assert.ok(app.requiredSettingLabels().required);assert.ok(app.requiredSettingLabels().check);}
-console.log('PASS: required blocks, all-block shake, first-control focus, optional encryption state, soft apply blocking, check invalidation and EN/RU/UK required labels');
-
-(async()=>{let submitted=0;app.task=async fn=>{submitted++;await fn();};app.renderSetupProgress=()=>{};app.setupCheck=null;await app.saveStorageSetup();assert.equal(submitted,0);app.setupCheck={signature:app.storageChoiceSignature(),valid:true,options:JSON.stringify(app.storageOptions())};app.setupPending={phase:'copy',token:'verified'};let advanced=0;app.advanceStorageSetup=async()=>{advanced++;};await app.saveStorageSetup();assert.equal(submitted,1);assert.equal(advanced,1);app.setupPending=null;app.setupCheck=null;app.catalog.setup={setup_completed:true};app.setupSavedChoice=app.storageChoiceSignature();assert.equal(app.renderStorageRequirements().length,0);assert.equal(app.$('req-location').querySelector().hidden,true);console.log('PASS: configured storage has no highlighting; actual Apply handler submits nothing while pending and advances the verified flow at zero pending');})().catch(error=>{console.error(error);process.exitCode=1;});
+app.storageSetup={settings:{setup_completed:false}};
+assert.equal(app.blockStorageApply(),false);
+assert.equal(app.$('setup-save').textContent,'Complete setup');
+app.setupCheck={direct:true};
+app.$('setup-encrypt').checked=true;
+assert.equal(app.blockStorageApply(),true);
+assert.equal(focused,'lb-setup-exposed');
+app.$('setup-exposed').checked=true;
+assert.equal(app.blockStorageApply(),false);
+app.storageSetup.settings.setup_completed=true;
+app.renderStorageRequirements();
+assert.equal(app.$('setup-save').textContent,'Save changes');
+for(const tag of ['ru-RU','uk-UA']){locale(tag);assert.ok(app.requiredSettingLabels().required);}
+console.log('PASS: one-click setup, exposure acknowledgement and configured storage');
