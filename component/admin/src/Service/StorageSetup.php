@@ -42,7 +42,7 @@ final class StorageSetup
             if($entry->isDir()&&preg_match('/^[a-f0-9]{32}\.(?:media|bundle)$/D',$name)){foreach(new \FilesystemIterator($entry->getPathname(),\FilesystemIterator::SKIP_DOTS) as $image){if(!$image->isFile()||$image->isLink())throw new \RuntimeException('Unexpected private image entry.');LocalImages::filename($image->getFilename());$result[]=$name.'/'.$image->getFilename();}}
             elseif($entry->isFile()&&preg_match('/^(?:[a-f0-9]{32}\.(?:csv|xlsx|sheet\.xml|strings\.(?:xml|idx|bin)|zip|debug\.jsonl|purge\.json(?:\.bak)?)|listingbridge-(?:(?:[a-f0-9]{16}-)?debug\.jsonl|purge-active\.json(?:\.bak)?))$/D',$name))$result[]=$name;
             if(count($result)>20000)throw new \RuntimeException('Storage migration supports up to 20000 private files at once. Clean old jobs first.');
-        }return $result;
+        }sort($result,SORT_STRING);return $result;
     }
     private function pending(array $row,string $token):array{$pending=$row['params']['storage_pending']??null;if(!$pending||!hash_equals($pending['token'],$token)||(int)$pending['actor']!==$this->actor)throw new \RuntimeException('Storage setup belongs to another session or administrator.',403);return $pending;}
     public function confirm(string $token,int $status,bool $readable,bool $acknowledge):array
