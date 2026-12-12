@@ -102,7 +102,7 @@
             fill.style.width=known?state.percent+'%':'';
         }
         notify(message,error=false){this.$('message').hidden=error||!message;this.$('error').hidden=!error||!message;this.$(error?'error':'message').textContent=message;}
-        async task(fn,operation=''){if(this.busy)return;this.operation=operation;this.busy=true;this.stop=false;this.operationFailed=false;this.uploadProgress=null;this.notify('');this.renderButtons();try{await fn();}catch(e){this.operationFailed=true;this.notify(e.message+translateUI(" If the request was interrupted, refresh the status before continuing."),true);if(this.$('settings-dialog')?.open)this.settingsFeedback(e.message,true);}finally{this.uploadProgress=null;this.operation='';this.busy=false;this.renderButtons();}}
+        async task(fn,operation=''){if(this.busy)return;this.operation=operation;this.busy=true;this.stop=false;this.operationFailed=false;this.uploadProgress=null;this.notify('');this.renderButtons();try{await fn();}catch(e){this.operationFailed=true;this.notify(e.message+translateUI(" If the request was interrupted, refresh the status before continuing."),true);if(this.$('settings-dialog')?.open)this.settingsFeedback(e.message,true);if(operation==='storage_setup')this.folderStatus(e.message,'error');}finally{this.uploadProgress=null;this.operation='';this.busy=false;this.renderButtons();}}
         async init(){
             const actionMenu=this.$('more-actions');
             this.doc.addEventListener?.('click',e=>{if(actionMenu?.open&&(!actionMenu.contains(e.target)||e.target.closest('button')))actionMenu.open=false;});
@@ -123,10 +123,17 @@
             const outsideSettings=event=>{const box=settingsDialog.getBoundingClientRect();return event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom;};
             settingsDialog.addEventListener('pointerdown',event=>{backdropPress=event.target===settingsDialog&&outsideSettings(event);});
             settingsDialog.addEventListener('click',event=>{if(backdropPress&&event.target===settingsDialog&&outsideSettings(event))this.closeOwnSettings();backdropPress=false;});
-            this.$('setup-probe').addEventListener('click',()=>this.loadStorageSetup(true));
             this.$('setup-save').addEventListener('click',()=>this.saveStorageSetup());
-            this.$('setup-check').addEventListener('click',()=>this.checkStorageProtection());
-            for(const type of ['input','change'])this.$('settings-pane-storage_setup').addEventListener(type,()=>this.renderStorageRequirements());
+            for(const type of ['input','change'])this.$('settings-pane-storage_setup').addEventListener(type,event=>{
+                if(this.busy)return;
+                if(['lb-setup-mode','lb-setup-path'].includes(event.target.id)){
+                    this.$('setup-exposed').checked=false;
+                    if(this.setupCheck)this.setupCheck.direct=false;
+                }
+                this.settingsFeedback('');
+                this.folderStatus(translateUI('Not checked'));
+                this.renderStorageRequirements();
+            });
             this.$('setup-resume').addEventListener('click',()=>this.resumeStorageSetup());
             this.$('setup-pause').addEventListener('click',()=>{this.setupPaused=true;});
             this.$('setup-stop').addEventListener('click',()=>this.stopStorageSetup());
@@ -199,6 +206,15 @@
             await this.task(async()=>{await this.loadCatalog();});
             if(this.catalog.setup?.setup_completed===false){await this.openOwnSettings();this.doc.querySelector('[data-settings-tab=storage_setup]').click();return;}
             await this.restoreLanguageSession();
+            try {
+                const key='lb-saved:'+global.location.pathname;
+                if(global.sessionStorage.getItem(key)){
+                    global.sessionStorage.removeItem(key);
+                    this.showStorageSuccess=true;
+                    await this.openOwnSettings();
+                    this.doc.querySelector('[data-settings-tab=storage_setup]').click();
+                }
+            } catch {}
             void this.checkUpdates();
         }
         storageSetupRequired(){return Boolean(this.setupPending)||( this.storageSetup?.settings?.setup_completed??this.ownSettings?.settings?.setup_completed??this.catalog.setup?.setup_completed??true)===false;}
@@ -217,33 +233,81 @@
         storageOptions(){return {mode:this.$('setup-mode').value,path:this.$('setup-path').value,encrypt:this.$('setup-encrypt').checked,zero:this.$('setup-zero').checked,days:Number(this.$('setup-days').value),keep_job:this.$('setup-keep-job').checked,keep_rollback:this.$('setup-keep-rollback').checked,remove_media:this.$('setup-remove-media').checked};}
         storageChoiceSignature(){const options=this.storageOptions();return JSON.stringify([options.mode,options.path,options.encrypt,this.$('setup-exposed').checked]);}
         storageRequirements(){
-            const valid=this.setupCheck?.valid&&this.setupCheck.signature===this.storageChoiceSignature();
-            const needsCheck=this.storageSetupRequired()||Boolean(this.setupSavedChoice&&this.setupSavedChoice!==this.storageChoiceSignature());
-            return [{block:'req-location',control:'setup-mode',active:Boolean(needsCheck&&!valid),pending:!valid},{block:'req-exposure',control:'setup-exposed',active:Boolean(this.setupCheck?.direct&&!this.$('setup-encrypt').checked),pending:true}];
+            const missing=!this.$('setup-mode').value;
+            const exposed=this.setupCheck?.direct&&this.$('setup-encrypt').checked&&!this.$('setup-exposed').checked;
+            return [{block:'req-location',control:'setup-mode',active:missing,pending:missing},
+                {block:'req-exposure',control:'setup-exposed',active:Boolean(exposed),pending:true}];
+        }
+        folderStatus(message,state=''){
+            const node=this.$('setup-diagnostics');
+            node.textContent=message;
+            node.dataset.state=state;
         }
         requiredSettingLabels(){return this.config.requiredLabels||translationOptions.requiredLabels||{};}
 
         renderStorageRequirements(){
             const labels=this.requiredSettingLabels(),requirements=this.storageRequirements();let count=0;
             for(const item of requirements){const block=this.$(item.block);if(!block)continue;const pending=item.active&&item.pending;if(pending)count++;block.classList.toggle('lb-req--pending',pending);block.classList.remove('lb-req--done');if(!pending)block.classList.remove('lb-req--pulse');const badge=block.querySelector('.lb-req__badge');badge.hidden=!item.active;badge.textContent=pending?labels.required:'';this.$(item.control).setAttribute('aria-invalid',String(pending));}
-            const apply=this.$('setup-save');apply.disabled=false;apply.classList.toggle('lb-apply--blocked',count>0);apply.setAttribute('aria-disabled',String(count>0||this.busy));return requirements.filter(item=>item.active&&item.pending);
+            const apply=this.$('setup-save');apply.disabled=Boolean(this.busy||!this.storageSetup||this.setupPending&&this.setupPending.phase!=='probe');
+            apply.textContent=this.storageSetup?.settings?.setup_completed?translateUI('Save changes'):translateUI('Complete setup');
+            apply.classList.toggle('lb-apply--blocked',count>0);apply.setAttribute('aria-disabled',String(count>0||apply.disabled));return requirements.filter(item=>item.active&&item.pending);
         }
         pulseStorageRequirements(){this.renderStorageRequirements();for(const item of this.storageRequirements().filter(item=>item.active&&item.pending)){const block=this.$(item.block);block.classList.remove('lb-req--pulse');void block.offsetWidth;block.classList.add('lb-req--pulse');}}
         blockStorageApply(){const pending=this.renderStorageRequirements();if(!pending.length)return false;for(const item of pending){const block=this.$(item.block);block.classList.remove('lb-shake','lb-req--pulse');void block.offsetWidth;block.classList.add('lb-shake');block.addEventListener('animationend',()=>block.classList.remove('lb-shake'),{once:true});}this.$(pending[0].control).focus();return true;}
         async prepareStorageProtection(){
             if(this.setupPending){if(this.setupPending.phase==='cleanup')throw new Error(translateUI('The verified storage switch is committed. Resume cleanup to finish; stopping now is unavailable.'));await this.api('storagestop',{setup_token:this.setupPending.token});this.setupPending=null;}
+            this.settingsFeedback('');
+            this.folderStatus(translateUI('Checking folder…'));
             const options=this.storageOptions();this.setupCheck={signature:this.storageChoiceSignature(),options:JSON.stringify(options),valid:false,direct:false};this.setupPending=(await this.api('storagebegin',{options})).setup;
+            this.folderStatus(translateUI('Folder available: {0}',this.setupPending.path),'ok');
+            this.renderSetupProgress();
             if(this.setupPending.phase==='probe')await this.checkStorageProbe(this.setupPending);
             this.setupCheck.valid=true;this.renderStorageRequirements();
         }
-        async checkStorageProtection(){await this.task(()=>this.prepareStorageProtection(),'storage_setup');this.renderSetupProgress();}
-        async loadStorageSetup(refresh=false){if(this.storageSetup&&!refresh){this.renderSetupProgress();return;}await this.task(async()=>{const data=await this.api('storageprobe');this.storageSetup=data.setup;this.setupPending=data.setup.pending;const settings=data.setup.settings;this.$('setup-mode').value=settings.storage_mode==='external'?'external':'internal';this.$('setup-path').value=settings.storage_mode==='external'?settings.storage_path:'';this.$('setup-path').disabled=this.$('setup-mode').value!=='external';const external=[...this.$('setup-mode').options].find(option=>option.value==='external');external.disabled=!data.setup.external.available&&!settings.storage_path;this.$('setup-diagnostics').textContent=data.setup.external.available?translateUI('External storage is writable: {0}',data.setup.external.path):translateUI('External storage is unavailable: {0}',data.setup.external.reason);this.$('setup-encrypt').checked=settings.encrypt_storage;this.$('setup-encrypt').disabled=!data.setup.encryption;this.$('setup-zero').checked=settings.zero_retention;this.$('setup-days').value=String(settings.retention_days);this.$('setup-keep-job').checked=settings.default_keep_job;this.$('setup-keep-rollback').checked=settings.default_keep_rollback;this.$('setup-remove-media').checked=settings.default_remove_media;this.setupSavedChoice=this.storageChoiceSignature();this.renderSetupProgress();},'settings');}
-        renderSetupProgress(){const state=this.setupPending;if(this.$('setup-path-field'))this.$('setup-path-field').hidden=this.$('setup-mode').value!=='external';this.$('setup-resume').hidden=!state||Boolean(this.setupCheck&&!this.setupPaused&&state.phase!=='cleanup');this.$('setup-stop').hidden=!state;this.$('setup-stop').disabled=state?.phase==='cleanup'||this.busy;this.$('setup-pause').hidden=!(this.busy&&this.operation==='storage_setup');this.$('setup-check').disabled=this.busy||state?.phase==='cleanup';for(const id of ['setup-mode','setup-encrypt','setup-zero','setup-days','setup-keep-job','setup-keep-rollback','setup-remove-media'])this.$(id).disabled=this.busy||state?.phase==='cleanup'||(id==='setup-encrypt'&&this.storageSetup?.encryption===false);this.$('setup-path').disabled=this.busy||state?.phase==='cleanup'||this.$('setup-mode').value!=='external';if(state)this.$('setup-progress').textContent=translateUI('Storage setup: {0} · {1} / {2}',state.phase,state.done||0,state.total||0);this.renderStorageRequirements();}
-        async checkStorageProbe(state){let status=0,readable=true;try{const response=await global.fetch(state.url,{cache:'no-store',credentials:'omit',redirect:'error'});status=response.status;readable=response.ok&&(await response.text()).includes(state.marker);}catch{}if(this.setupCheck)this.setupCheck.direct=!(status===403||status===404)||readable;this.renderStorageRequirements();const data=await this.api('storageconfirm',{setup_token:state.token,http_status:status,readable:readable?1:0,acknowledge:this.$('setup-exposed').checked?1:0});this.setupPending=data.setup;}
-        async advanceStorageSetup(){this.setupPaused=false;if(this.setupPending.phase==='probe')await this.checkStorageProbe(this.setupPending);while(this.setupPending.phase!=='complete'&&!this.setupPaused){this.setupPending=(await this.api('storagebatch',{setup_token:this.setupPending.token})).setup;this.renderSetupProgress();}if(this.setupPending.phase==='complete'){this.setupPending=null;this.$('setup-progress').textContent=translateUI('Storage setup is complete. Reloading the component…');global.location.reload();}}
-        async saveStorageSetup(){if(this.blockStorageApply())return;await this.task(async()=>{if(!this.setupPending||this.setupCheck.options!==JSON.stringify(this.storageOptions()))await this.prepareStorageProtection();await this.advanceStorageSetup();},'storage_setup');this.renderSetupProgress();}
-        async resumeStorageSetup(){await this.task(()=>this.advanceStorageSetup(),'storage_setup');this.renderSetupProgress();}
-        async stopStorageSetup(){await this.task(async()=>{await this.api('storagestop',{setup_token:this.setupPending.token});this.setupPending=null;this.setupCheck=null;this.renderSetupProgress();},'settings');}
+        async loadStorageSetup(refresh=false){if(this.storageSetup&&!refresh){this.renderSetupProgress();return;}await this.task(async()=>{const data=await this.api('storageprobe');this.storageSetup=data.setup;this.setupPending=data.setup.pending;const settings=data.setup.settings;this.$('setup-mode').value=settings.storage_mode==='external'?'external':'internal';this.$('setup-path').value=settings.storage_mode==='external'?settings.storage_path:'';this.$('setup-path').disabled=this.$('setup-mode').value!=='external';if(this.setupPending){
+                this.$('setup-mode').value=this.setupPending.mode||settings.storage_mode;
+                this.$('setup-path').value=this.setupPending.mode==='external'?this.setupPending.path:'';
+                this.folderStatus(this.setupPending.path);
+            }else if(settings.setup_completed){
+                this.folderStatus(this.showStorageSuccess?translateUI('Settings saved. Using folder: {0}',settings.storage_path):translateUI('Current folder: {0}',settings.storage_path),'ok');
+                if(this.showStorageSuccess){
+                    this.showStorageSuccess=false;
+                    const toast=this.$('setup-toast');
+                    toast.textContent=translateUI('Settings saved');
+                    toast.hidden=false;
+                    global.setTimeout(()=>toast.hidden=true,3000);
+                }
+            }else this.folderStatus(translateUI('Not checked'));
+            this.$('setup-path').placeholder=data.setup.external.path;
+            this.$('setup-encrypt').checked=settings.encrypt_storage;this.$('setup-encrypt').disabled=!data.setup.encryption;this.$('setup-zero').checked=settings.zero_retention;this.$('setup-days').value=String(settings.retention_days);this.$('setup-keep-job').checked=settings.default_keep_job;this.$('setup-keep-rollback').checked=settings.default_keep_rollback;this.$('setup-remove-media').checked=settings.default_remove_media;this.setupSavedChoice=this.storageChoiceSignature();this.renderSetupProgress();},'settings');}
+        renderSetupProgress(){
+            const state=this.setupPending;
+            const external=this.$('setup-mode').value==='external';
+            const migrating=Boolean(state&&state.phase!=='probe');
+            const locked=this.busy||migrating;
+            if(this.$('setup-path-field'))this.$('setup-path-field').hidden=!external;
+            this.$('setup-resume').hidden=!migrating||this.busy;
+            this.$('setup-stop').hidden=!state;
+            this.$('setup-stop').disabled=state?.phase==='cleanup'||this.busy;
+            this.$('setup-pause').hidden=!(migrating&&this.busy&&this.operation==='storage_setup');
+            this.$('setup-save').hidden=migrating;
+            for(const id of ['setup-mode','setup-encrypt','setup-exposed','setup-zero','setup-days','setup-keep-job','setup-keep-rollback','setup-remove-media']){
+                this.$(id).disabled=locked||(id==='setup-encrypt'&&this.storageSetup?.encryption===false);
+            }
+            this.$('setup-path').disabled=locked||!external;
+            const progress=this.$('setup-progress');
+            if(!state)progress.textContent='';
+            else if(state.phase==='probe')progress.textContent=this.busy?translateUI('Checking protection…'):'';
+            else if(state.phase==='cleanup')progress.textContent=translateUI('Cleaning up…');
+            else progress.textContent=translateUI('Moving files: {0} of {1}',state.done||0,state.total||0);
+            this.renderStorageRequirements();
+        }
+        async checkStorageProbe(state){this.renderSetupProgress();let status=0,readable=true;try{const response=await global.fetch(state.url,{cache:'no-store',credentials:'omit',redirect:'error'});status=response.status;readable=response.ok&&(await response.text()).includes(state.marker);}catch{}if(this.setupCheck)this.setupCheck.direct=!(status===403||status===404)||readable;this.renderStorageRequirements();const data=await this.api('storageconfirm',{setup_token:state.token,http_status:status,readable:readable?1:0,acknowledge:this.$('setup-exposed').checked?1:0});this.setupPending=data.setup;this.renderSetupProgress();}
+        async advanceStorageSetup(){this.setupPaused=false;if(this.setupPending.phase==='probe')await this.checkStorageProbe(this.setupPending);while(this.setupPending.phase!=='complete'&&!this.setupPaused){this.setupPending=(await this.api('storagebatch',{setup_token:this.setupPending.token})).setup;this.renderSetupProgress();}if(this.setupPending.phase==='complete'){this.setupPending=null;try{global.sessionStorage.setItem('lb-saved:'+global.location.pathname,'1');}catch{}
+                global.location.reload();}}
+        async saveStorageSetup(){if(this.blockStorageApply())return;await this.task(async()=>{await this.prepareStorageProtection();await this.advanceStorageSetup();},'storage_setup');this.renderSetupProgress();}
+        async resumeStorageSetup(){this.settingsFeedback('');this.folderStatus(this.setupPending.path);await this.task(()=>this.advanceStorageSetup(),'storage_setup');this.renderSetupProgress();}
+        async stopStorageSetup(){await this.task(async()=>{await this.api('storagestop',{setup_token:this.setupPending.token});this.setupPending=null;this.setupCheck=null;this.settingsFeedback('');this.folderStatus(translateUI('Not checked'));this.renderSetupProgress();},'settings');}
         renderOwnSettings(){
             if(!this.$('settings-dialog')?.showModal)return;
             this.$('open-settings').disabled=this.busy;this.$('settings-close').disabled=this.busy;if(this.$('setup-required'))this.$('setup-required').hidden=!this.storageSetupRequired();

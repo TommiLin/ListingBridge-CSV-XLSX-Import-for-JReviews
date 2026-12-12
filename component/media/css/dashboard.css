@@ -370,3 +370,8 @@ html[data-color-scheme="dark"] .lb-import,html:not([data-color-scheme])[data-bs-
 @media(max-width:600px){.lb-import .lb-settings-tools .lb-button{min-height:38px}.lb-req__label{padding-right:92px}}
 
 .lb-req:not(.lb-req--pending) .lb-req__label{padding-right:0}
+
+#lb-setup-diagnostics { overflow-wrap:anywhere }
+#lb-setup-diagnostics[data-state="ok"] {color:var(--lb-success,inherit);font-weight:600}
+#lb-setup-diagnostics[data-state="error"] {color:var(--lb-danger,inherit);font-weight:600}
+#lb-setup-toast {position:absolute;bottom:12px;right:12px;padding:8px 14px;background:#176950;color:white;border-radius:6px;pointer-events:none;z-index:5}
