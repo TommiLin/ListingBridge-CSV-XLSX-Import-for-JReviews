@@ -1,5 +1,5 @@
 <?php
-namespace Ratework\Component\Rateworkimport\Administrator\Service;
+namespace ListingBridge\Component\Listingbridge\Administrator\Service;
 
 use Joomla\CMS\Filter\OutputFilter;
 

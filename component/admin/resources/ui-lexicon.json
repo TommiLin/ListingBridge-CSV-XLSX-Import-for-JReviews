@@ -1,0 +1,290 @@
+{
+  "stop": [
+    "id",
+    "of",
+    "the",
+    "and",
+    "и",
+    "і",
+    "та",
+    "в",
+    "у",
+    "по",
+    "для"
+  ],
+  "synonyms": [
+    [
+      "title",
+      {
+        "pattern": "^(name|title|company|company name|employer|employer name|listing title|назва|назва компанії|назва роботодавця|назва організації|название|название компании|название работодателя|название организации|компания|компанія|роботодавець|работодатель|организация|організація)$",
+        "flags": ""
+      }
+    ],
+    [
+      "introtext",
+      {
+        "pattern": "^(description|desc|summary|about|about company|intro|introtext|short description|описание|описание компании|опис|опис компанії|короткий опис|краткое описание|про компанію|о компании)$",
+        "flags": ""
+      }
+    ],
+    [
+      "fulltext",
+      {
+        "pattern": "^(fulltext|full text|full description|detailed description|полное описание|повний опис)$",
+        "flags": ""
+      }
+    ],
+    [
+      "alias",
+      {
+        "pattern": "^(alias|slug|url alias|алиас|аліас)$",
+        "flags": ""
+      }
+    ],
+    [
+      "metadesc",
+      {
+        "pattern": "^(metadesc|meta desc|meta description|seo description|мета опис|мета описание|метаопис|метаописание)$",
+        "flags": ""
+      }
+    ],
+    [
+      "metakey",
+      {
+        "pattern": "^(metakey|meta key|meta keys|meta keywords|keywords|ключевые слова|ключові слова)$",
+        "flags": ""
+      }
+    ],
+    [
+      "created",
+      {
+        "pattern": "^(created|created at|date created|дата создания|дата створення)$",
+        "flags": ""
+      }
+    ],
+    [
+      "publish_up",
+      {
+        "pattern": "^(publish up|publish start|начало публикации|початок публікації)$",
+        "flags": ""
+      }
+    ],
+    [
+      "publish_down",
+      {
+        "pattern": "^(publish down|publish end|окончание публикации|закінчення публікації)$",
+        "flags": ""
+      }
+    ],
+    [
+      "catid",
+      {
+        "pattern": "^(catid|cat id|category id|category|категория|категорія|id категории|id категорії)$",
+        "flags": ""
+      }
+    ],
+    [
+      "created_by",
+      {
+        "pattern": "^(created by|author id|id автора)$",
+        "flags": ""
+      }
+    ],
+    [
+      "state",
+      {
+        "pattern": "^(state|published|опубликовано|опубліковано)$",
+        "flags": ""
+      }
+    ],
+    [
+      "access",
+      {
+        "pattern": "^(access|access level|уровень доступа|рівень доступу)$",
+        "flags": ""
+      }
+    ],
+    [
+      "language",
+      {
+        "pattern": "^(language|lang|язык|мова)$",
+        "flags": ""
+      }
+    ],
+    [
+      "source_key",
+      {
+        "pattern": "^(external id|external key|external code|source id|source key|ext id|company id|employer id|work ua id|workua id|код|код компании|код компанії|внешний id|внешний код|внешний ключ|зовнішній id|зовнішній код|зовнішній ключ|id компании|id компанії|id работодателя|id роботодавця)$",
+        "flags": ""
+      }
+    ],
+    [
+      "id",
+      {
+        "pattern": "^(joomla id|id joomla|article id|content id|id материала|id матеріалу|id статьи|id статті|id карточки|id картки)$",
+        "flags": ""
+      }
+    ],
+    [
+      "media_jr_logo",
+      {
+        "pattern": "^(logo|logo url|logotype|логотип|лого|url логотипа)$",
+        "flags": ""
+      }
+    ],
+    [
+      "media_jr_cover",
+      {
+        "pattern": "^(cover|cover url|обложка|обкладинка)$",
+        "flags": ""
+      }
+    ],
+    [
+      "media_jr_gallery",
+      {
+        "pattern": "^(gallery|gallery urls|галерея|фотогалерея)$",
+        "flags": ""
+      }
+    ],
+    [
+      "media_joomla_intro",
+      {
+        "pattern": "^(joomla intro image|image intro|вступительное изображение)$",
+        "flags": ""
+      }
+    ],
+    [
+      "media_joomla_full",
+      {
+        "pattern": "^(joomla full image|image fulltext|основное изображение)$",
+        "flags": ""
+      }
+    ]
+  ],
+  "concepts": [
+    {
+      "type": "url",
+      "header": {
+        "pattern": "^(website|web site|site|url|link|homepage|home page|official site|official website|official link|официальный сайт|официальный сайт компании|офіційний сайт|офіційний сайт компанії|сайт|вебсайт|веб сайт|ссылка|посилання)$",
+        "flags": ""
+      },
+      "name": {
+        "pattern": "website",
+        "flags": ""
+      },
+      "title": {
+        "pattern": "(сайт|website|web site)",
+        "flags": ""
+      }
+    },
+    {
+      "type": "phone",
+      "header": {
+        "pattern": "^(phone|phone number|tel|telephone|mobile|телефон|тел|номер телефона|номер телефону|мобильный|мобільний)$",
+        "flags": ""
+      },
+      "name": {
+        "pattern": "(phone|tel|mobile)",
+        "flags": ""
+      },
+      "title": {
+        "pattern": "(телефон|phone|tel)",
+        "flags": ""
+      }
+    },
+    {
+      "type": "email",
+      "header": {
+        "pattern": "^(email|e mail|mail|почта|пошта|электронная почта|електронна пошта)$",
+        "flags": ""
+      },
+      "name": {
+        "pattern": "mail",
+        "flags": ""
+      },
+      "title": {
+        "pattern": "(mail|почт|пошт)",
+        "flags": ""
+      }
+    },
+    {
+      "type": "",
+      "header": {
+        "pattern": "^(city|cities|vacancy cities|town|location|region|regions|vacancy regions|город|города|місто|міста|локация|локація|регион|регіон)$",
+        "flags": ""
+      },
+      "name": {
+        "pattern": "(city|town|location|region)",
+        "flags": ""
+      },
+      "title": {
+        "pattern": "(город|місто|city|локац|регион|регіон|region)",
+        "flags": ""
+      }
+    },
+    {
+      "type": "",
+      "header": {
+        "pattern": "^(address|адрес|адреса)$",
+        "flags": ""
+      },
+      "name": {
+        "pattern": "addr",
+        "flags": ""
+      },
+      "title": {
+        "pattern": "(адрес|адреса|address)",
+        "flags": ""
+      }
+    },
+    {
+      "type": "",
+      "header": {
+        "pattern": "^(employees|staff|company size|size|штат|сотрудников|количество сотрудников|співробітників|кількість співробітників)$",
+        "flags": ""
+      },
+      "name": {
+        "pattern": "(employee|staff|size|worker)",
+        "flags": ""
+      },
+      "title": {
+        "pattern": "(сотрудник|співробітник|employee|штат|размер|розмір)",
+        "flags": ""
+      }
+    },
+    {
+      "type": "",
+      "header": {
+        "pattern": "^(industry|sector|sphere|отрасль|галузь|сфера|сфера деятельности|сфера діяльності)$",
+        "flags": ""
+      },
+      "name": {
+        "pattern": "(sector|industry|sphere)",
+        "flags": ""
+      },
+      "title": {
+        "pattern": "(отрасл|галуз|сфер|industry|sector)",
+        "flags": ""
+      }
+    },
+    {
+      "type": "",
+      "header": {
+        "pattern": "^(founded|year founded|год основания|рік заснування|основана|заснована)$",
+        "flags": ""
+      },
+      "name": {
+        "pattern": "(found|year)",
+        "flags": ""
+      },
+      "title": {
+        "pattern": "(основан|заснован|founded|год|рік|year)",
+        "flags": ""
+      }
+    }
+  ],
+  "unsupported": {
+    "pattern": "(^| )(logo|logotype|logotipe|image|images|img|photo|picture|avatar|banner|логотип|лого|изображение|зображення|фото|картинка)( |$)|^(reviews?|отзывы|відгуки|rating|рейтинг|comments?|комментарии|коментарі)$",
+    "flags": ""
+  }
+}

@@ -13,8 +13,8 @@ use Joomla\DI\ServiceProviderInterface;
 return new class implements ServiceProviderInterface {
     public function register(Container $container): void
     {
-        $container->registerServiceProvider(new MVCFactory('\\Ratework\\Component\\Rateworkimport'));
-        $container->registerServiceProvider(new ComponentDispatcherFactory('\\Ratework\\Component\\Rateworkimport'));
+        $container->registerServiceProvider(new MVCFactory('\\ListingBridge\\Component\\Listingbridge'));
+        $container->registerServiceProvider(new ComponentDispatcherFactory('\\ListingBridge\\Component\\Listingbridge'));
         $container->set(ComponentInterface::class, static function (Container $container) {
             $component = new MVCComponent($container->get(ComponentDispatcherFactoryInterface::class));
             $component->setMVCFactory($container->get(MVCFactoryInterface::class));

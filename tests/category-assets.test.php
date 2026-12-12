@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/staging.test.php';
-use Ratework\Component\Rateworkimport\Administrator\Service\CategoryAssets;
+use ListingBridge\Component\Listingbridge\Administrator\Service\CategoryAssets;
 $db=new StagingDatabase;$db->insert('categories',['id'=>10,'extension'=>'com_content','asset_id'=>449]);
 $db->insert('assets',['id'=>1,'name'=>'site.root','parent_id'=>0,'lft'=>0,'rgt'=>100]);
 $db->insert('assets',['id'=>449,'name'=>'com_content','parent_id'=>1,'lft'=>1,'rgt'=>90]);

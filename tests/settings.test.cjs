@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 require(require('node:path').resolve('component/media/js/dashboard.js'));
 class Node{constructor(){this.checked=false;this.disabled=false;this.hidden=false;this.value='';this.dataset={};this.style={};this.attrs={};}setAttribute(k,v){this.attrs[k]=v;}}
-const nodes={};const app=new globalThis.RateworkImportApp({}, {getElementById:id=>nodes[id]??=new Node()},async()=>{throw Error('Unexpected fetch')});
+const nodes={};const app=new globalThis.ListingBridgeApp({}, {getElementById:id=>nodes[id]??=new Node()},async()=>{throw Error('Unexpected fetch')});
 app.$('settings-dialog').showModal=()=>{app.$('settings-dialog').open=true};app.notify=()=>{};app.renderButtons=()=>app.renderOwnSettings();app.renderJob=()=>{};app.loadCatalog=async()=>{};
 const preview={token:'preview-token',actor:7,phase:'preview',counts:{listings:2,reviews:3,media:4,jobs:1},done:0,jobs_done:0};
 (async()=>{

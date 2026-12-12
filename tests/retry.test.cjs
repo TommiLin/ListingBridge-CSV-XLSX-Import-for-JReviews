@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 require(require('node:path').resolve('component/media/js/dashboard.js'));
-const app=new globalThis.RateworkImportApp({}, {getElementById:()=>null},async()=>{throw Error('Unexpected fetch')});
+const app=new globalThis.ListingBridgeApp({}, {getElementById:()=>null},async()=>{throw Error('Unexpected fetch')});
 app.renderButtons=()=>{};app.scrollToDashboard=()=>{};app.messages=[];app.notify=(text,error)=>app.messages.push({text,error});
 const tabs=[],calls=[];app.selectTab=name=>tabs.push(name);app.accept=data=>app.job=data.job;
 const base={id:'paused',revision:1,status:'importing',settings_editable:false,options_editable:false,counts:{updated:1,incomplete:1,valid_update:1},runnable:{create:0,update:2,all:2}};

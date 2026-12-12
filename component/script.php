@@ -1,10 +1,11 @@
 <?php
 defined('_JEXEC') or die;
 
-class Com_RateworkimportInstallerScript
+class Com_ListingbridgeInstallerScript
 {
     private string $storagePath='';
     private string $previousStorage='';
+    private array $storageParams=[];
     public function preflight($type, $parent): bool
     {
         if ($type === 'uninstall') { return true; }
@@ -14,33 +15,41 @@ class Com_RateworkimportInstallerScript
         if (!extension_loaded('mbstring')) { throw new \RuntimeException('PHP mbstring is required.'); }
         $db = \Joomla\CMS\Factory::getContainer()->get(\Joomla\Database\DatabaseInterface::class);
         if ($db->getServerType() !== 'mysql') { throw new \RuntimeException('This release supports MySQL/MariaDB only.'); }
-        $source=$parent->getParent()->getPath('source');$class='Ratework\\Component\\Rateworkimport\\Administrator\\Service\\StorageLocation';
+        $source=$parent->getParent()->getPath('source');$class='ListingBridge\\Component\\Listingbridge\\Administrator\\Service\\StorageLocation';
         if(!class_exists($class))require_once $source.'/admin/src/Service/StorageLocation.php';
-        $params=json_decode((string)$db->setQuery("SELECT params FROM #__extensions WHERE type='component' AND element='com_rateworkimport'")->loadResult(),true)?:[];
+        require_once $source.'/admin/src/Service/LegacyMigration.php';
+        $legacy=\ListingBridge\Component\Listingbridge\Administrator\Service\LegacyMigration::parameters($db);
+        $params=json_decode((string)$db->setQuery("SELECT params FROM #__extensions WHERE type='component' AND element='com_listingbridge'")->loadResult(),true)?:$legacy;
         $this->previousStorage=(string)($params['storage_path']??'');
         $this->storagePath=defined('LISTINGBRIDGE_STORAGE_PATH')?(string)LISTINGBRIDGE_STORAGE_PATH:$class::preferred(JPATH_ROOT,$_SERVER['DOCUMENT_ROOT']??null);
-        $class::ensure($this->storagePath);
-        $class::verifyWebAccess($this->storagePath);
+        $existing=($params['setup_completed']??true)&&$this->previousStorage!==''&&@is_dir($this->previousStorage)&&@is_writable($this->previousStorage);
+        if(defined('LISTINGBRIDGE_STORAGE_PATH')){try{$class::ensure($this->storagePath);$existing=true;}catch(\Throwable $ignored){$existing=false;}}
+        $this->storagePath=$existing&&!defined('LISTINGBRIDGE_STORAGE_PATH')?$this->previousStorage:$this->storagePath;
+        $this->storageParams=['storage_path'=>$this->storagePath,'setup_completed'=>$existing,'storage_mode'=>$existing?(str_starts_with(str_replace('\\','/',$this->storagePath),str_replace('\\','/',JPATH_ROOT).'/')?'internal':'external'):'unconfigured'];
+        if(!empty($params['storage_pending'])){$this->storagePath=$this->previousStorage;$this->storageParams=['storage_path'=>$this->previousStorage,'setup_completed'=>false,'storage_mode'=>$params['storage_mode']??'unconfigured'];}
         return true;
     }
     public function postflight($type,$parent):bool
     {
         if($type==='uninstall')return true;
         $db=\Joomla\CMS\Factory::getContainer()->get(\Joomla\Database\DatabaseInterface::class);
-        $row=$db->setQuery("SELECT extension_id,params FROM #__extensions WHERE type='component' AND element='com_rateworkimport'")->loadAssoc();
-        $storageLock='rateworkimport:'.substr(hash('sha256',JPATH_ROOT.'|'.$db->getPrefix()),0,45);
+        $row=$db->setQuery("SELECT extension_id,params FROM #__extensions WHERE type='component' AND element='com_listingbridge'")->loadAssoc();
+        $storageLock=\ListingBridge\Component\Listingbridge\Administrator\Service\LegacyMigration::lockName($db);
         if((int)$db->setQuery('SELECT GET_LOCK('.$db->quote($storageLock).',5)')->loadResult()!==1)throw new \RuntimeException('Storage migration is waiting for another import. Try again shortly.',409);
         try{
-        if($this->previousStorage!=='')\Ratework\Component\Rateworkimport\Administrator\Service\StorageLocation::migrate($this->storagePath,$this->previousStorage);
-        \Ratework\Component\Rateworkimport\Administrator\Service\StorageLocation::migrate($this->storagePath,\Ratework\Component\Rateworkimport\Administrator\Service\StorageLocation::legacy());
-        $params=json_decode($row['params']?:'{}',true)?:[];$params['storage_path']=$this->storagePath;
+        \ListingBridge\Component\Listingbridge\Administrator\Service\LegacyMigration::migrate($db);
+        if(!empty($this->storageParams['setup_completed'])){
+        if($this->previousStorage!=='' )\ListingBridge\Component\Listingbridge\Administrator\Service\StorageLocation::migrate($this->storagePath,$this->previousStorage);
+        \ListingBridge\Component\Listingbridge\Administrator\Service\StorageLocation::migrate($this->storagePath,\ListingBridge\Component\Listingbridge\Administrator\Service\StorageLocation::legacy());
+        }
+        $params=array_replace(\ListingBridge\Component\Listingbridge\Administrator\Service\LegacyMigration::parameters($db),json_decode($row['params']?:'{}',true)?:[]);$params=array_replace($params,$this->storageParams);
         $record=(object)['extension_id'=>(int)$row['extension_id'],'params'=>json_encode($params,JSON_THROW_ON_ERROR)];$db->updateObject('#__extensions',$record,'extension_id');
 
         }finally{$db->setQuery('SELECT RELEASE_LOCK('.$db->quote($storageLock).')')->loadResult();}
         $existing=(int)$db->setQuery("SELECT extension_id FROM #__extensions WHERE type='plugin' AND folder='task' AND element='listingbridge'")->loadResult();
         $installer=new \Joomla\CMS\Installer\Installer;
         $installer->setDatabase($db);
-        if(!$installer->install(JPATH_ADMINISTRATOR.'/components/com_rateworkimport/task-plugin'))throw new \RuntimeException('ListingBridge cleanup task plugin could not be installed.');
+        if(!$installer->install(JPATH_ADMINISTRATOR.'/components/com_listingbridge/task-plugin'))throw new \RuntimeException('ListingBridge cleanup task plugin could not be installed.');
         if(!$existing)$db->setQuery("UPDATE #__extensions SET enabled=1 WHERE type='plugin' AND folder='task' AND element='listingbridge'")->execute();
         if(!\Joomla\CMS\Component\ComponentHelper::isEnabled('com_scheduler')){\Joomla\CMS\Factory::getApplication()->enqueueMessage('ListingBridge cleanup is installed. Enable Joomla Scheduled Tasks and configure a scheduler trigger for background cleanup.','warning');return true;}
         if(!(int)$db->setQuery("SELECT id FROM #__scheduler_tasks WHERE type='listingbridge.cleanup'")->loadResult()){

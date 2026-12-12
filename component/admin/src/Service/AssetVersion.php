@@ -1,5 +1,5 @@
 <?php
-namespace Ratework\Component\Rateworkimport\Administrator\Service;
+namespace ListingBridge\Component\Listingbridge\Administrator\Service;
 
 /** Refresh browser assets when their contents change within the same release. */
 class AssetVersion

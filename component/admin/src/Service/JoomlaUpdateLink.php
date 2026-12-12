@@ -1,5 +1,5 @@
 <?php
-namespace Ratework\Component\Rateworkimport\Administrator\Service;
+namespace ListingBridge\Component\Listingbridge\Administrator\Service;
 use Joomla\CMS\Extension\ExtensionHelper;
 /** Open the native installer list scoped to the installed importer extension. */
 final class JoomlaUpdateLink
@@ -7,7 +7,7 @@ final class JoomlaUpdateLink
     public static function url(?int $extensionId=null): string
     {
         if($extensionId===null){
-            $extension=ExtensionHelper::getExtensionRecord('com_rateworkimport','component',1);
+            $extension=ExtensionHelper::getExtensionRecord('com_listingbridge','component',1);
             $extensionId=(int)($extension->extension_id??0);
         }
         // A missing extension record must produce an empty list, never all extensions.

@@ -1,5 +1,5 @@
 <?php
-namespace Ratework\Component\Rateworkimport\Administrator\Service;
+namespace ListingBridge\Component\Listingbridge\Administrator\Service;
 use Joomla\CMS\Factory;
 
 /** Scoped native JReviews dependency removal followed by Joomla's article lifecycle. */
@@ -72,17 +72,21 @@ class PurgeGateway
     }
     private function removeOwnedImages(int $id,array $article):void
     {
-        if(!defined('JPATH_SITE')||is_link(JPATH_SITE.'/images')||is_link(JPATH_SITE.'/images/rateworkimport'))return;
+        foreach(['images/listingbridge',rtrim(LegacyMigration::mediaRoot(),'/')] as $root)$this->removeImagesInRoot($id,$article,$root);
+    }
+    private function removeImagesInRoot(int $id,array $article,string $rootName):void
+    {
+        if(!defined('JPATH_SITE')||is_link(JPATH_SITE.'/images')||is_link(JPATH_SITE.'/'.$rootName))return;
         $decoded=json_decode($article['images']??'{}',true);$images=is_array($decoded)?$decoded:[];
         $paths=array_filter([$images['image_intro']??null,$images['image_fulltext']??null],'is_string');
-        $folder=JPATH_SITE.'/images/rateworkimport/'.$id;$root=realpath(JPATH_SITE.'/images/rateworkimport');$realFolder=realpath($folder);
+        $folder=JPATH_SITE.'/'.$rootName.'/'.$id;$root=realpath(JPATH_SITE.'/'.$rootName);$realFolder=realpath($folder);
         if($root&&$realFolder&&!is_link($folder)&&str_starts_with(str_replace('\\','/',$realFolder),rtrim(str_replace('\\','/',$root),'/').'/')){
             $iterator=new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($folder,\FilesystemIterator::SKIP_DOTS));
-            foreach($iterator as $file)if($file->isFile()&&!$file->isLink())$paths[]='images/rateworkimport/'.$id.'/'.substr(str_replace('\\','/',$file->getPathname()),strlen(str_replace('\\','/',$folder))+1);
+            foreach($iterator as $file)if($file->isFile()&&!$file->isLink())$paths[]=$rootName.'/'.$id.'/'.substr(str_replace('\\','/',$file->getPathname()),strlen(str_replace('\\','/',$folder))+1);
         }
         foreach(array_unique($paths) as $relative){
-            if(!is_string($relative)||!preg_match('~^images/rateworkimport/'.$id.'/[a-f0-9]{64}(?:/[^/\\\\]+)?\.(jpg|png|webp)$~D',$relative))continue;
-            $root=realpath(JPATH_SITE.'/images/rateworkimport');$path=JPATH_SITE.'/'.$relative;$real=realpath($path);
+            if(!is_string($relative)||!preg_match('~^'.preg_quote($rootName,'~').'/'.$id.'/[a-f0-9]{64}(?:/[^/\\\\]+)?\.(jpg|png|webp)$~D',$relative))continue;
+            $root=realpath(JPATH_SITE.'/'.$rootName);$path=JPATH_SITE.'/'.$relative;$real=realpath($path);
             if(!$root||!$real||!str_starts_with(str_replace('\\','/',$real),rtrim(str_replace('\\','/',$root),'/').'/'))continue;
             $linked=false;for($walk=$path;dirname($walk)!==$walk;$walk=dirname($walk)){if(is_link($walk)){$linked=true;break;}if($walk===JPATH_SITE)break;}
             if($linked||CleanupService::contentReferences($this->db,$relative))continue;

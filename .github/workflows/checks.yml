@@ -48,7 +48,7 @@ jobs:
 
           php-version: ${{ matrix.php }}
 
-          extensions: mbstring, zip, simplexml, pdo_sqlite, gd, fileinfo
+          extensions: mbstring, zip, simplexml, pdo_sqlite, gd, fileinfo, sodium
 
       - uses: actions/setup-node@v7.1.0
 
@@ -104,6 +104,11 @@ jobs:
           php tests/diagnostic-errors.test.php
           php tests/installer-services.test.php
           php tests/i18n.test.php
+          php tests/encrypted-storage.test.php
+          php tests/rollback.test.php
+          php tests/storage-setup.test.php
+          php tests/identity-migration.test.php
+          php tests/zero-retention.test.php
 
       - name: JavaScript syntax and regression tests
 
@@ -127,7 +132,9 @@ jobs:
 
       - name: Build installer packages and update feeds
 
-        run: python tools/build.py
+        run: |
+          python tools/build.py
+          python tools/verify.py
 
       - uses: actions/upload-artifact@v7.0.2
 

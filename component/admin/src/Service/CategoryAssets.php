@@ -1,5 +1,5 @@
 <?php
-namespace Ratework\Component\Rateworkimport\Administrator\Service;
+namespace ListingBridge\Component\Listingbridge\Administrator\Service;
 
 /** Read-only parent existence check matching Joomla's native article asset contract. */
 class CategoryAssets
@@ -7,7 +7,7 @@ class CategoryAssets
     public static function inspect(Database $db,int $categoryId):array
     {
         $category=$db->row('SELECT id,asset_id FROM '.$db->table('categories').' WHERE id='.$categoryId." AND extension='com_content'");
-        if(!$category)throw new \RuntimeException('Не найдена категория Joomla: #'.$categoryId,409);
+        if(!$category)throw new \RuntimeException('Joomla category not found: #'.$categoryId,409);
         $assetId=(int)$category['asset_id'];
         if($assetId>0)$asset=$db->row('SELECT id,name,parent_id,lft,rgt FROM '.$db->table('assets').' WHERE id='.$assetId);
         else{
@@ -21,7 +21,7 @@ class CategoryAssets
         $details=self::inspect($db,$categoryId);
         DebugLog::write('category.parent',$details);
         // Joomla accepts an existing parent ID; shared asset names and tree bounds are not identity checks.
-        if(!$details['asset_found'])throw new \RuntimeException('Не найдена родительская запись прав Joomla #'.$details['effective_parent_id'].' для категории #'.$categoryId.' (asset_id='.$details['asset_id'].'). Проверьте связь категории с таблицей assets.',409);
+        if(!$details['asset_found'])throw new \RuntimeException('Joomla parent asset record not found: #'.$details['effective_parent_id'].' for category #'.$categoryId.' (asset_id='.$details['asset_id'].'). Check the category reference to the assets table.',409);
     }
     public static function parentError(string $message):bool
     {

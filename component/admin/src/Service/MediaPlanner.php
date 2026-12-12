@@ -1,5 +1,5 @@
 <?php
-namespace Ratework\Component\Rateworkimport\Administrator\Service;
+namespace ListingBridge\Component\Listingbridge\Administrator\Service;
 
 /** Plans image operations without downloading files or changing the site. */
 class MediaPlanner
@@ -52,16 +52,16 @@ class MediaPlanner
 
     public function __construct(private Database $db) {}
     public static function key(int $id,string $target,string $url): string { return hash('sha256',$id."\0".$target."\0".$url); }
-    public static function markerSql(): string { return "JSON_UNQUOTE(JSON_EXTRACT(IF(JSON_VALID(CONVERT(metadata USING utf8mb4)),CONVERT(metadata USING utf8mb4),'{}'),'$.ratework_import'))"; }
+    public static function markerSql(): string { return LegacyMigration::mediaMarkerSql(); }
     public static function stem(int $id,array $item): string
     {
-        $key=self::key($id,$item['target'],$item['url']);$path='images/rateworkimport/'.$id.'/'.$key;
+        $key=self::key($id,$item['target'],$item['url']);$path='images/listingbridge/'.$id.'/'.$key;
         return isset($item['filename_mode'])?$path.'/'.MediaNamer::baseName($item['filename_mode'],$item['original_url']??$item['url'],$item['filename_title']??'',$key):$path;
     }
     public static function importedPath(int $id,array $item,string $path): bool
     {
-        $base='images/rateworkimport/'.$id.'/'.self::key($id,$item['target'],$item['url']);
-        return (bool)preg_match('~^'.preg_quote($base,'~').'(?:/[^/\\\\]+)?\.(?:jpg|png|webp)$~D',$path);
+        $base='images/listingbridge/'.$id.'/'.self::key($id,$item['target'],$item['url']);
+        return (bool)preg_match('~^'.preg_quote($base,'~').'(?:/[^/\\\\]+)?\.(?:jpg|png|webp)$~D',$path)||(bool)preg_match('~^'.preg_quote(LegacyMigration::mediaRoot().$id.'/'.self::key($id,$item['target'],$item['url']),'~').'(?:/[^/\\\\]+)?\.(?:jpg|png|webp)$~D',$path);
     }
     public static function references(string $text,string $target):array
     {
@@ -130,7 +130,7 @@ class MediaPlanner
         // Keep older successful jobs usable too: their media marker contains the original row ID.
         $before=PHP_INT_MAX;
         do{
-            $rows=$this->db->rows('SELECT id,payload FROM '.$this->db->table('rateworkimport_rows')
+            $rows=$this->db->rows('SELECT id,payload FROM '.$this->db->table('listingbridge_rows')
                 .' WHERE article_id='.$id.' AND id<'.$before." AND status='updated'"
                 ." AND JSON_EXTRACT(payload,'$.media[0]') IS NOT NULL ORDER BY id DESC LIMIT 20");
             foreach($rows as $row){

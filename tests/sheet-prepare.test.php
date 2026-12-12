@@ -1,7 +1,7 @@
 <?php
 // Real XLSX extraction with an in-memory database; no production site access.
 require __DIR__.'/update-recovery.test.php';
-use Ratework\Component\Rateworkimport\Administrator\Service\{PrivateFiles,XlsxFile};
+use ListingBridge\Component\Listingbridge\Administrator\Service\{PrivateFiles,XlsxFile};
 $fixtureIds=[];
 function workbookFixture(string $id):array{
     $path=PrivateFiles::path($id,'xlsx');$zip=new ZipArchive;$zip->open($path,ZipArchive::CREATE|ZipArchive::OVERWRITE);
@@ -12,8 +12,8 @@ function workbookFixture(string $id):array{
 }
 try{
     $sheetId=bin2hex(random_bytes(16));$fixtureIds[]=$sheetId;$meta=workbookFixture($sheetId);job($db,$sheetId,'uploaded',$meta);
-    rejects(fn()=>$s->prepare($sheetId,1),400);check(!(int)$db->value('SELECT COUNT(*) FROM rateworkimport_rows WHERE job_id='.$db->q($sheetId)),'No sheet is parsed before explicit choice');
-    $s->prepare($sheetId,1,1);$stored=$db->row('SELECT headers,meta FROM rateworkimport_jobs WHERE id='.$db->q($sheetId));check(json_decode($stored['headers'],true)===['Beta header'],'Selected second sheet supplies headers');check((int)json_decode($stored['meta'],true)['prep']['sheet']===1,'Selected sheet persists in server state');
-    $transferId=bin2hex(random_bytes(16));$fixtureIds[]=$transferId;$meta=workbookFixture($transferId);$meta['transfer']=['sheet'=>1];job($db,$transferId,'uploaded',$meta);$s->prepare($transferId,1,0);check(json_decode($db->value('SELECT headers FROM rateworkimport_jobs WHERE id='.$db->q($transferId)),true)===['Beta header'],'Transfer manifest sheet overrides client fallback');
+    rejects(fn()=>$s->prepare($sheetId,1),400);check(!(int)$db->value('SELECT COUNT(*) FROM listingbridge_rows WHERE job_id='.$db->q($sheetId)),'No sheet is parsed before explicit choice');
+    $s->prepare($sheetId,1,1);$stored=$db->row('SELECT headers,meta FROM listingbridge_jobs WHERE id='.$db->q($sheetId));check(json_decode($stored['headers'],true)===['Beta header'],'Selected second sheet supplies headers');check((int)json_decode($stored['meta'],true)['prep']['sheet']===1,'Selected sheet persists in server state');
+    $transferId=bin2hex(random_bytes(16));$fixtureIds[]=$transferId;$meta=workbookFixture($transferId);$meta['transfer']=['sheet'=>1];job($db,$transferId,'uploaded',$meta);$s->prepare($transferId,1,0);check(json_decode($db->value('SELECT headers FROM listingbridge_jobs WHERE id='.$db->q($transferId)),true)===['Beta header'],'Transfer manifest sheet overrides client fallback');
     echo "PASS: actual multi-sheet XLSX waits for explicit selection, reads second sheet and preserves transfer sheet\n";
 }finally{foreach($fixtureIds as $id)PrivateFiles::purge($id);}

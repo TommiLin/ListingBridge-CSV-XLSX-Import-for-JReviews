@@ -1,5 +1,5 @@
 <?php
-namespace Ratework\Component\Rateworkimport\Administrator\Service;
+namespace ListingBridge\Component\Listingbridge\Administrator\Service;
 
 /** Constrained local image sources; source files are copied, never moved or linked. */
 final class LocalImages
@@ -23,7 +23,7 @@ final class LocalImages
     }
     public static function path(array $item):string
     {
-        $name=self::filename($item['filename']??'');$folder=self::folder($item['source']??'',$item['folder']??'');$path=$folder.'/'.$name;
+        $name=self::filename($item['filename']??'');$folder=self::folder($item['source']??'',$item['folder']??'');$path=$folder.'/'.$name;if(($item['source']??'')!=='server')$path=EncryptedFiles::file($path);
         if(is_link($path)||!is_file($path)||!is_readable($path))throw new \RuntimeException('Local image not found or unreadable: '.$name);
         $size=filesize($path);if(!$size||$size>ImageDownloader::MAX_BYTES)throw new \RuntimeException('Local image must be non-empty and at most 20 MiB: '.$name);return $path;
     }

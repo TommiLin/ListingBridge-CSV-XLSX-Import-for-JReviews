@@ -16,10 +16,10 @@ class FakeApp {
 }
 function request(bool $allowed,string $method,bool $token,string $id): array {
  $app=new FakeApp();$app->allowed=$allowed;$app->method=$method;$app->id=$id;\Joomla\CMS\Factory::$app=$app;\Joomla\CMS\Session\Session::$valid=$token;
- ob_start();try{(new \Ratework\Component\Listingbridgetests\Administrator\Controller\TestsController())->run();}catch(Closed $e){}$body=ob_get_clean();
+ ob_start();try{(new \ListingBridge\Component\Listingbridgetests\Administrator\Controller\TestsController())->run();}catch(Closed $e){}$body=ob_get_clean();
  return [http_response_code(),json_decode($body,true,512,JSON_THROW_ON_ERROR),$app->headers];
 }
-$id=\Ratework\Component\Listingbridgetests\Administrator\Testing\Suite::catalog()[0]['id'];
+$id=\ListingBridge\Component\Listingbridgetests\Administrator\Testing\Suite::catalog()[0]['id'];
 foreach([[false,'POST',true,$id,403],[true,'GET',true,$id,405],[true,'POST',false,$id,403],[true,'POST',true,'unknown',400]] as [$allow,$method,$token,$test,$expected]){
  [$code,$body,$headers]=request($allow,$method,$token,$test);if($code!==$expected || $body['status']!=='error')throw new \RuntimeException('Endpoint access guard failed');
  if($headers['Cache-Control']!=='no-store')throw new \RuntimeException('Missing no-store');

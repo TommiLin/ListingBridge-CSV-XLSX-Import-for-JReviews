@@ -1,208 +1,18 @@
 {
   "version": "1.0.8",
-  "date": "2026-12-08",
-  "importer_regression_tests": [
-    {
-      "name": "Installed importer",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_888248a967313764",
-      "duration": 0
-    },
-    {
-      "name": "CSV mapping ignores empty values",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_ce57c6a82e02ff95",
-      "duration": 0
-    },
-    {
-      "name": "CSV explicit clear",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_5ed91a016fd4f7ef",
-      "duration": 0
-    },
-    {
-      "name": "CSV column mismatch rejected",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_25dc540f227444b2",
-      "duration": 0
-    },
-    {
-      "name": "CSV formula export: =1+1",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_89b8ec4870c218e6",
-      "duration": 0
-    },
-    {
-      "name": "CSV formula export: +cmd",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_9b7eb506efa95c6d",
-      "duration": 0
-    },
-    {
-      "name": "CSV formula export: @SUM(A1)",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_9d9b25194615167a",
-      "duration": 0
-    },
-    {
-      "name": "CSV formula export: -cmd",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_908b7da01a0bd348",
-      "duration": 0
-    },
-    {
-      "name": "CSV formula export:   =1",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_6c351f5166ad5379",
-      "duration": 0
-    },
-    {
-      "name": "CSV negative number retained",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_cca93939fd4db2dd",
-      "duration": 0
-    },
-    {
-      "name": "CSV BOM, quotes, multiline and delimiter",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_7f00143239788023",
-      "duration": 3
-    },
-    {
-      "name": "CSV invalid UTF-8 rejected",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_0d61b1ae72e134ef",
-      "duration": 2
-    },
-    {
-      "name": "Mapping migration from old profile",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_ccc6e44f1aa0736e",
-      "duration": 0
-    },
-    {
-      "name": "Mapping skip fields",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_59463c0a2f8dc00e",
-      "duration": 0
-    },
-    {
-      "name": "Mapping empty values preserved only when requested",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_815b1effecff9ff6",
-      "duration": 0
-    },
-    {
-      "name": "Options JSON and escaped commas",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_e7c948380f4d113d",
-      "duration": 0
-    },
-    {
-      "name": "Options reject JSON objects",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_aacad412ce98d941",
-      "duration": 0
-    },
-    {
-      "name": "XML DTD rejected",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_0305e0d804407539",
-      "duration": 0
-    },
-    {
-      "name": "XML entity rejected",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_a9a85ad286aa99ef",
-      "duration": 0
-    },
-    {
-      "name": "XML malformed input rejected",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_5d227ee00e564cf9",
-      "duration": 0
-    },
-    {
-      "name": "XLSX inline strings and sparse cells",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_d6d6c4ccc620e751",
-      "duration": 0
-    },
-    {
-      "name": "XLSX uncached formula rejected",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_f4692045a1a8127d",
-      "duration": 0
-    },
-    {
-      "name": "XLSX Excel date and leap-year bug",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_e9a99d972b60faaf",
-      "duration": 0
-    },
-    {
-      "name": "XLSX archive, shared strings and sheet extraction",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_27394b358bafee09",
-      "duration": 26
-    },
-    {
-      "name": "Private path rejects traversal",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_05a6e3eea62c4fa9",
-      "duration": 0
-    },
-    {
-      "name": "Media stable numeric name",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_969a2cc7e8fe97aa",
-      "duration": 0
-    },
-    {
-      "name": "Result filter statuses",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_e4cd10779f4b6756",
-      "duration": 0
-    },
-    {
-      "name": "Release manifest identity and version",
-      "status": "PASS",
-      "message": "OK",
-      "id": "lb_bea21006855e8cb8",
-      "duration": 14
-    }
-  ],
-  "repository_checks": [
+  "date": "2026-12-12",
+  "local_checks": [
     {
       "command": [
-        "extension=fileinfo",
+        "tests-component/cli.php",
+        "component/admin"
+      ],
+      "exit_code": 0,
+      "output": "[\n    {\n        \"name\": \"Installed importer\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_888248a967313764\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV mapping ignores empty values\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_ce57c6a82e02ff95\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV explicit clear\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_5ed91a016fd4f7ef\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV column mismatch rejected\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_25dc540f227444b2\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV formula export: =1+1\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_89b8ec4870c218e6\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV formula export: +cmd\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_9b7eb506efa95c6d\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV formula export: @SUM(A1)\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_9d9b25194615167a\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV formula export: -cmd\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_908b7da01a0bd348\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV formula export:   =1\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_6c351f5166ad5379\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV negative number retained\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_cca93939fd4db2dd\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV BOM, quotes, multiline and delimiter\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_7f00143239788023\",\n        \"duration\": 3\n    },\n    {\n        \"name\": \"CSV invalid UTF-8 rejected\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_0d61b1ae72e134ef\",\n        \"duration\": 3\n    },\n    {\n        \"name\": \"Mapping migration from old profile\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_ccc6e44f1aa0736e\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Mapping skip fields\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_59463c0a2f8dc00e\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Mapping empty values preserved only when requested\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_815b1effecff9ff6\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Options JSON and escaped commas\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_e7c948380f4d113d\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Options reject JSON objects\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_aacad412ce98d941\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"XML DTD rejected\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_0305e0d804407539\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"XML entity rejected\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_a9a85ad286aa99ef\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"XML malformed input rejected\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_5d227ee00e564cf9\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"XLSX inline strings and sparse cells\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_d6d6c4ccc620e751\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"XLSX uncached formula rejected\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_f4692045a1a8127d\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"XLSX Excel date and leap-year bug\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_e9a99d972b60faaf\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"XLSX archive, shared strings and sheet extraction\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_27394b358bafee09\",\n        \"duration\": 39\n    },\n    {\n        \"name\": \"Private path rejects traversal\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_05a6e3eea62c4fa9\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Media stable numeric name\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_969a2cc7e8fe97aa\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Result filter statuses\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_e4cd10779f4b6756\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Release manifest identity and version\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_bea21006855e8cb8\",\n        \"duration\": 1\n    }\n]\n"
+    },
+    {
+      "command": [
+        "extension=sodium",
         "tests/registry.test.php"
       ],
       "exit_code": 0,
@@ -210,7 +20,7 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/controller.test.php"
       ],
       "exit_code": 0,
@@ -218,7 +28,7 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/update-status.test.php"
       ],
       "exit_code": 0,
@@ -226,7 +36,7 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/update-api.test.php"
       ],
       "exit_code": 0,
@@ -234,7 +44,7 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/update-link.test.php"
       ],
       "exit_code": 0,
@@ -242,7 +52,7 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/asset-version.test.php"
       ],
       "exit_code": 0,
@@ -250,7 +60,7 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/media-cleanup.test.php"
       ],
       "exit_code": 0,
@@ -258,7 +68,7 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/update-recovery.test.php"
       ],
       "exit_code": 0,
@@ -266,7 +76,7 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/staging.test.php"
       ],
       "exit_code": 0,
@@ -274,7 +84,7 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/sheet-prepare.test.php"
       ],
       "exit_code": 0,
@@ -282,7 +92,7 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/debug-log.test.php"
       ],
       "exit_code": 0,
@@ -290,7 +100,7 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/settings-api.test.php"
       ],
       "exit_code": 0,
@@ -298,7 +108,7 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/category-catalog.test.php"
       ],
       "exit_code": 0,
@@ -306,7 +116,7 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/category-assets.test.php"
       ],
       "exit_code": 0,
@@ -314,7 +124,7 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/purge.test.php"
       ],
       "exit_code": 0,
@@ -322,7 +132,7 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/purge-gateway.test.php"
       ],
       "exit_code": 0,
@@ -330,7 +140,7 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/maintenance.test.php"
       ],
       "exit_code": 0,
@@ -338,7 +148,7 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/storage.test.php"
       ],
       "exit_code": 0,
@@ -346,7 +156,7 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/website-url.test.php"
       ],
       "exit_code": 0,
@@ -354,7 +164,7 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/local-images.test.php"
       ],
       "exit_code": 0,
@@ -362,7 +172,7 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/durable-storage.test.php"
       ],
       "exit_code": 0,
@@ -370,15 +180,15 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/transfer-media.test.php"
       ],
       "exit_code": 0,
-      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: bounded offline media preparation, resume, version-2 ZIP round trip, reference mapping, image integrity, corruption rejection and stale revision guard\n"
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: media selection, no-network mode, nonblocking 404 warning and unchanged source\nPASS: bounded offline media preparation, resume, version-2 ZIP round trip, reference mapping, image integrity, corruption rejection and stale revision guard\n"
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/scheduled-cleanup.test.php"
       ],
       "exit_code": 0,
@@ -386,7 +196,7 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/update-preferences.test.php"
       ],
       "exit_code": 0,
@@ -394,7 +204,7 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/diagnostic-errors.test.php"
       ],
       "exit_code": 0,
@@ -402,7 +212,7 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/installer-services.test.php"
       ],
       "exit_code": 0,
@@ -410,11 +220,51 @@
     },
     {
       "command": [
-        "extension=fileinfo",
+        "extension=sodium",
         "tests/i18n.test.php"
       ],
       "exit_code": 0,
-      "output": "PASS: Ukrainian auto/explicit selection, 710 dynamic messages, template coverage, placeholders, UTF-8 and vector icon; RU/EN preserved\n"
+      "output": "PASS: Ukrainian auto/explicit selection, 740 dynamic messages, template coverage, placeholders, UTF-8 and vector icon; RU/EN preserved\n"
+    },
+    {
+      "command": [
+        "extension=sodium",
+        "tests/encrypted-storage.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: authenticated streaming storage, multi-chunk round trip, append, no plaintext at rest, temporary cleanup, tamper/truncation/wrong-key refusal, explicit decryption and deletion\n"
+    },
+    {
+      "command": [
+        "extension=sodium",
+        "tests/rollback.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: permanent creation rollback, owned incomplete rows, retry checkpoint, ownership/review protection and native error propagation\n"
+    },
+    {
+      "command": [
+        "extension=sodium",
+        "tests/storage-setup.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: internal browser probe/retest, encryption and zero-retention setup, bounded verified migration, original removal after commit, settings preservation, owner protection and safe stop\n"
+    },
+    {
+      "command": [
+        "extension=sodium",
+        "tests/identity-migration.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: exact legacy table migration, single rename plan, only empty-table disposal, conflict preservation, legacy menu disable and shared updater preservation\n"
+    },
+    {
+      "command": [
+        "extension=sodium",
+        "tests/zero-retention.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: actual encrypted CSV preparation, committed rows and immediate source disposal in minimal-retention mode\n"
     },
     {
       "command": [
@@ -489,227 +339,24 @@
       "output": "PASS: transfer preparation waits for all images; pause never downloads an incomplete ZIP\n"
     }
   ],
-  "syntax": {
-    "php_files": 83,
-    "javascript": "dashboard.js and tests.js passed"
-  },
   "browser": {
     "status": "PASS",
-    "environment": "Local fixture HTTP server, actual PHP template and Chrome headless",
-    "checks": [
-      "Real throttled multipart upload and progress",
-      "Single main progress bar; filename counter and status retained",
-      "Compact primary toolbar; More actions groups status, reports, transfer and job operations; rollback separated; desktop/mobile dark theme",
-      "Cleanup panel under 190px on desktop; keyboard-accessible explanations; warning and defaults preserved",
-      "Reproduced cached old-script removeAttribute failure against new template",
-      "Current transfer preparation, settings restoration and validation succeed",
-      "Cleanup hidden before first import and during active work; server rejects validation-only cleanup",
-      "Content hash changes asset URL without changing component release version",
-      "Actual init event handlers and Cancel upload click",
-      "Own Settings modal opens separately from Joomla preferences; moved language selector saves",
-      "Logging level selector and Progressive warning, native-form log download and reset work in browser",
-      "Actual category fallback 10 and file mapping 9 remain selectable and retain values with ACL warnings",
-      "Danger zone defaults collapsed; preview alone deletes nothing; typed phrase and backup acknowledgment gate start",
-      "Destructive operation UI advances in batches; desktop and dark mobile checked",
-      "Actual multi-sheet control remains empty until choice, no prepare request before choice, second-sheet button sends explicit selection",
-      "Compact upload and worksheet steps; no duplicate Upload button or repeated instructions; Change file restores the picker",
-      "XHR abort and server cancellation request",
-      "Default final retention false/false; media cleanup false",
-      "Media deletion occurs only after explicit selection; server default is false",
-      "Wizard palette matches shared primary buttons in light and dark themes",
-      "Rollback option implies keep job; unchecking job clears rollback",
-      "Final cleanup button, confirmation and cleared UI",
-      "Partial validated import with 2 updated and 17 unresolved rows shows cleanup",
-      "Remaining-row warning and explicit stop consent",
-      "History checkbox stays off after simulated browser restoration",
-      "390px layout, dark theme, reduced motion and progress regression",
-      "Settings storage cards, byte/count totals, refresh and safe cleanup",
-      "Off option, Progressive warning and storage cleanup in actual native dialog",
-      "Fixed Upload position with short and long filenames and mobile viewport",
-      "Failed update alert close and permanent ignore; gray badge survives reload",
-      "Restore update checks in Settings; database counts expanded",
-      "Included transfer images selected as an available media source"
-    ]
-  },
-  "new_server_checks": {
-    "cleanup_and_upload_ticket_assertions": 35,
-    "native_media_protection_assertions": 15,
-    "storage": "Isolated temporary files and in-memory SQLite",
-    "jreviews": "Actual adapter exercised with fixture models/storage; no live JReviews installation"
-  },
-  "update_recovery": {
-    "status": "PASS",
-    "checks": [
-      "Unrelated article hits, version, modified date and custom counters do not block mapped updates",
-      "Mapped article and custom conflicts remain protected",
-      "Archived and trashed article guard remains",
-      "Retry preserves incomplete plans and snapshots",
-      "Pause, recheck, begin and batch completion finish without duplicate writes",
-      "Legacy staged partial plans recover; untouched errors are still replanned",
-      "Successful update messages are excluded by the actual error-filter SQL"
+    "scenarios": [
+      "upload",
+      "toolbar",
+      "settings",
+      "local-images",
+      "native-upload",
+      "update-notice",
+      "ukrainian",
+      "live-results",
+      "storage-setup"
     ],
-    "environment": "In-memory SQLite and native model/gateway fixtures; no live Joomla site"
-  },
-  "staging_and_sheets": {
-    "status": "PASS",
-    "native_staging_assertions": 12,
-    "checks": [
-      "New articles remain unpublished without sentinel dates",
-      "Owned legacy sentinel articles resume without duplicate creation",
-      "Native workflow recovery hook restores only missing owned association",
-      "Failed native/plugin publication is compensated",
-      "Missing category parents are distinguished from accepted shared/inherited parents before saving",
-      "Unexpected native Invalid parent ID stops after first affected row",
-      "Real XLSX selects second-sheet headers and persists selection",
-      "Transfer keeps manifest sheet; ordinary multi-sheet upload requires choice"
-    ],
-    "limits": "SQLite and native model fixtures; category asset corruption on the live site is not repaired automatically"
-  },
-  "own_settings_and_purge": {
-    "status": "PASS",
-    "category_selection": {
-      "status": "PASS",
-      "native_parent_contract": [
-        "Shared/inherited asset 449 is accepted without name restrictions",
-        "Tree bounds/ancestor checks are delegated to Joomla; no ACL mutations",
-        "Actual missing parent remains blocked and actual asset metadata is available in debug logs"
-      ],
-      "checks": [
-        "Category metadata and fields load with invalid ACL references",
-        "Warnings are separate from type/schema errors; categories stay selectable",
-        "Fallback and file-mapping category warnings are shown without disabling options",
-        "Actual native-write ACL preflight still blocks invalid parent saves"
-      ]
-    },
-    "checks": [
-      "Off available; Normal default; legacy settings and unrelated params preserved",
-      "Normal/Maximum clear only current job; Progressive retains without cap; source sensitivity propagation; SQL values omitted; Off/download/reset",
-      "All twelve settings/storage/debug/purge routes require Super User, POST and CSRF",
-      "Preview has no data mutations; confirmation, expiry, changed counts and owner checks",
-      "Actual Database write lock respects the active purge barrier",
-      "Partial failures retain progress; resume avoids repeated completed deletes; stop releases barrier",
-      "Native listing/review/media hooks plus helpful votes, discussions, claims and scoped Joomla dependencies",
-      "Media storage failure preserves the database path for retry",
-      "Users, categories, field definitions, profiles and ordinary out-of-scope articles survive"
-    ],
-    "environment": "Isolated SQLite, native-model/storage fixtures and local HTTP/browser fixtures. No live destructive cleanup was run."
+    "environment": "Chrome headless with real PHP templates and isolated HTTP/API fixtures"
   },
   "limitations": [
-    "No production database or site files were accessed.",
-    "No live Joomla upgrade or real JReviews storage integration was performed.",
-    "Per-job cleanup is scoped to its import; the separately confirmed Danger zone targets all reviewed Joomla/JReviews roots.",
-    "Per-job cleanup keeps minimal tombstones/keys; full Danger-zone cleanup removes import metadata after listings.",
-    "Per-job cleanup protects published/shared/rollback media; the destructive Danger zone has a separately reviewed broader scope."
-  ],
-  "audit_fixes": {
-    "status": "PASS",
-    "date": "2026-12-08",
-    "checks": [
-      "Atomic purge state and previous valid checkpoint fallback",
-      "Malformed state keeps imports blocked while Settings exposes explicit Stop",
-      "Per-job logs, Off, cross-event sensitive source propagation, no SQL literal data",
-      "Bounded housekeeping with failed/paused/saved/rollback/active-repeat preservation",
-      "Archived rows and source files reclaimed; expired tickets and old exact orphan files removed",
-      "Read-only storage byte/count inventory; logical DB data and allocated tables separated",
-      "Progressive logs protected from startup cleanup",
-      "Portable actual-template browser suite included in repository",
-      "Immutable existing-release policy; PHP 8.1 through 8.5 CI matrix configured"
-    ],
-    "limits": [
-      "Native Joomla/JReviews integration and live upgrade not performed",
-      "CI runtime matrix configured; only locally available PHP executed",
-      "Managed image inventory excludes native JReviews and external storage"
-    ]
-  },
-  "website_validation": {
-    "status": "PASS",
-    "checks": [
-      "Underscore subdomains dnz_149.dnepredu.com and dnz_72.klasna.com accepted",
-      "Exact Ukrainian Wikipedia Unicode path accepted without changing stored link",
-      "Configured website FILTER_VALIDATE_URL uses the same policy",
-      "Unsafe schemes, credentials, controls and malformed ports remain rejected",
-      "Media URL and SSRF checks unchanged"
-    ],
-    "limits": "No live site import or DNS reachability verification; all three reported URL values now have explicit regression coverage"
-  },
-  "local_images": {
-    "status": "PASS",
-    "checks": [
-      "Site-relative server folders and private uploaded collections",
-      "Unicode exact filenames, path traversal and missing-file checks",
-      "Actual GD decoding and Joomla image gateway copy/retry with fixtures",
-      "Hash-change preflight refusal and content-based image identity",
-      "Private originals retained for history/repeat sources; bounded 200-file cleanup",
-      "Actual browser directory selection, duplicate rejection and multipart image posts",
-      "Native PHP HTTP upload service exercised with real is_uploaded_file and move_uploaded_file",
-      "Pause/resume without duplicate uploads; desktop/mobile controls"
-    ],
-    "limits": [
-      "No live native JReviews installation/storage tested",
-      "UI uses local mock responses; separate native PHP multipart service test passed; no full live Joomla request"
-    ]
-  },
-  "latest_followups": {
-    "status": "PASS",
-    "checks": [
-      "Verified legacy migration into durable non-public storage",
-      "Installer registers the bundled daily task and preserves existing scheduler choices (fixtures)",
-      "Background all-owner cleanup; scheduled grace period and active-transfer protection",
-      "Shared lock bounded to five seconds; localized infrastructure diagnostics",
-      "Transfer ZIP v2 contains prepared images, validates checksums and maps original references offline",
-      "Version-1 package compatibility retained",
-      "Close update notice, persistent installation-wide ignore, gray badge after reload and restore control",
-      "Per-table job/source/snapshot/key/profile storage breakdown"
-    ],
-    "limits": [
-      "No live Joomla/JReviews installation or actual server cron was executed",
-      "Web/CLI storage requires a writable non-public directory and compatible hosting restrictions",
-      "Large ZIP uploads remain subject to destination PHP upload limits"
-    ]
-  },
-  "cleanup_scopes": {
-    "status": "PASS",
-    "checks": [
-      "Garbage remains default",
-      "Jobs explicitly cancels and removes retained, failed, paused and cross-owner job recovery data",
-      "Jobs preserves matching keys and profiles",
-      "All additionally removes matching keys, profiles and logs",
-      "Server requires explicit confirmation; imported content unchanged",
-      "Actual settings browser scenario passes"
-    ],
-    "limits": [
-      "Local fixtures only; no production cleanup executed"
-    ]
-  },
-  "ukrainian_interface": {
-    "status": "PASS",
-    "checks": [
-      "Ukrainian explicit selection and automatic Joomla locale detection",
-      "All 710 dynamic catalog messages covered with placeholder parity",
-      "Ukrainian template keys, valid UTF-8, and language saving",
-      "Real-template browser check for Ukrainian settings, logging, storage, desktop and dark mobile",
-      "Inline settings SVG with consistent 18px dimensions; no emoji font dependency",
-      "Existing Russian/English and browser regression suite passed"
-    ],
-    "limits": [
-      "Local Joomla/model fixtures; no live site installation performed"
-    ]
-  },
-  "in_site_storage": {
-    "status": "PASS",
-    "checks": [
-      "Default inside Joomla tmp with dedicated hashed folder",
-      "Apache and IIS protection files generated",
-      "HTTP probe permits only 403/404 before migration; readable, redirect, failure and timeout responses blocked",
-      "Probe cleanup after success/failure",
-      "Previous configured storage and legacy OS-temp sources migrated with verified copies",
-      "Shared lock covers migration and persistence of new storage path",
-      "Protection metadata excluded from storage inventory"
-    ],
-    "limits": [
-      "HTTP status responses and installer/DB integration exercised with local fixtures",
-      "No live Apache/IIS/Nginx hosting configuration or live site upgrade tested",
-      "Nginx deny rule and working self-HTTP access are required before switching in-site storage"
-    ]
-  }
+    "No production data accessed.",
+    "No live Joomla install/upgrade, production JReviews model integration or hosting access-control configuration exercised.",
+    "The configured PHP 8.1-8.5 CI matrix must pass before publication."
+  ]
 }

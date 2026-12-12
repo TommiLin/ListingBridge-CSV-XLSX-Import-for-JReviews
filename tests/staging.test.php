@@ -11,8 +11,8 @@ namespace Joomla\CMS {
     }
 }
 namespace {
-spl_autoload_register(function($class){$prefix='Ratework\\Component\\Rateworkimport\\Administrator\\Service\\';if(str_starts_with($class,$prefix))require __DIR__.'/../component/admin/src/Service/'.substr($class,strlen($prefix)).'.php';});
-use Ratework\Component\Rateworkimport\Administrator\Service\{Database,CategoryAssets,ArticleGateway};
+spl_autoload_register(function($class){$prefix='ListingBridge\\Component\\Listingbridge\\Administrator\\Service\\';if(str_starts_with($class,$prefix))require __DIR__.'/../component/admin/src/Service/'.substr($class,strlen($prefix)).'.php';});
+use ListingBridge\Component\Listingbridge\Administrator\Service\{Database,CategoryAssets,ArticleGateway};
 class StagingDatabase extends Database {
     public PDO $pdo;
     public function __construct(){

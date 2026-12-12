@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/cleanup.test.php';
-use Ratework\Component\Rateworkimport\Administrator\Service\{LocalImages,ImageDownloader,MediaPlanner,MediaGateway,ArticleGateway,PrivateFiles};
+use ListingBridge\Component\Listingbridge\Administrator\Service\{LocalImages,ImageDownloader,MediaPlanner,MediaGateway,ArticleGateway,PrivateFiles};
 $db=new FixtureDatabase;$directories=[];$files=[];$collection=bin2hex(random_bytes(16));$second=bin2hex(random_bytes(16));
 try{
  foreach([JPATH_SITE,JPATH_SITE.'/images',JPATH_SITE.'/images/source'] as $dir){mkdir($dir);$directories[]=$dir;}

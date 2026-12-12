@@ -6,7 +6,7 @@ OUT=ROOT/'dist'
 OUT.mkdir(exist_ok=True)
 REPO='TommiLin/ListingBridge-CSV-XLSX-Import-for-JReviews'
 versions=set()
-for source,element,asset in [('component','com_rateworkimport','listingbridge'),('tests-component','com_listingbridgetests','listingbridgetests')]:
+for source,element,asset in [('component','com_listingbridge','listingbridge'),('tests-component','com_listingbridgetests','listingbridgetests')]:
     base=ROOT/source
     manifest=ET.parse(base/(element+'.xml')).getroot()
     version=manifest.findtext('version')
@@ -18,7 +18,7 @@ for source,element,asset in [('component','com_rateworkimport','listingbridge'),
     package=OUT/filename
     with ZipFile(package,'w',ZIP_DEFLATED) as z:
         for file in sorted(base.rglob('*')):
-            if file.is_file() and file.name not in ('cli.php','cli-bootstrap.php'):
+            if file.is_file() and file.name not in ('cli.php','cli-bootstrap.php') and not any(part in ['_storage','tmp','__pycache__'] for part in file.relative_to(base).parts):
                 z.write(file,file.relative_to(base).as_posix())
     checksum=hashlib.sha256(package.read_bytes()).hexdigest()
     updates=ET.Element('updates'); update=ET.SubElement(updates,'update')
@@ -34,3 +34,19 @@ for source,element,asset in [('component','com_rateworkimport','listingbridge'),
     (OUT/(filename+'.sha256')).write_text(checksum+'  '+filename+'\n',encoding='utf-8')
 if len(versions)!=1:raise ValueError('Release component versions must match')
 print('Built stable release '+versions.pop())
+
+# Old installations receive a bridge package; new installations use com_listingbridge.
+import copy
+version=ET.parse(ROOT/'component/com_listingbridge.xml').getroot().findtext('version')
+bridge=OUT/f'listingbridge-legacy-update-{version}.zip'
+with ZipFile(bridge,'w',ZIP_DEFLATED) as package:
+    for base,prefix in [(ROOT/'legacy-update',''),(ROOT/'component','listingbridge/')]:
+        for file in sorted(base.rglob('*')):
+            if file.is_file() and not any(part in ['_storage','tmp','__pycache__'] for part in file.relative_to(base).parts):package.write(file,prefix+file.relative_to(base).as_posix())
+digest=hashlib.sha256(bridge.read_bytes()).hexdigest()
+(OUT/(bridge.name+'.sha256')).write_text(digest+'  '+bridge.name+'\n',encoding='utf-8')
+feed=ET.parse(OUT/'listingbridge.xml');legacy=copy.deepcopy(feed.getroot().find('update'))
+legacy.find('element').text='com_rateworkimport'
+legacy.find('downloads/downloadurl').text=f'https://github.com/{REPO}/releases/download/v{version}/{bridge.name}'
+legacy.find('sha256').text=digest
+feed.getroot().append(legacy);ET.indent(feed.getroot());feed.write(OUT/'listingbridge.xml',encoding='utf-8',xml_declaration=True)

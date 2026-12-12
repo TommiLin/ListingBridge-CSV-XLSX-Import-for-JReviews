@@ -1,5 +1,5 @@
 <?php
-namespace Ratework\Component\Rateworkimport\Administrator\Service;
+namespace ListingBridge\Component\Listingbridge\Administrator\Service;
 
 class CsvFile
 {
@@ -18,7 +18,7 @@ class CsvFile
         $row = fgetcsv($this->handle, 0, $this->delimiter, '"', '');
         if ($row === false) { return null; }
         $row = array_map(static fn($v) => $v === null ? '' : $v, $row);
-        foreach ($row as $v) { if (strlen($v)>1024*1024 || preg_match('//u', $v) !== 1) { throw new \RuntimeException('CSV: требуется UTF-8; размер одной ячейки — не больше 1 MiB.'); } }
+        foreach ($row as $v) { if (strlen($v)>1024*1024 || preg_match('//u', $v) !== 1) { throw new \RuntimeException('CSV must use UTF-8; each cell must be at most 1 MiB.'); } }
         return $row;
     }
     public function seek(int $offset): void { if (fseek($this->handle, $offset) !== 0) { throw new \RuntimeException('Cannot seek CSV'); } }

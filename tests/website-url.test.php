@@ -1,7 +1,7 @@
 <?php
 require __DIR__.'/../component/admin/src/Service/WebsiteUrl.php';
 require __DIR__.'/../component/admin/src/Service/RowPlanner.php';
-use Ratework\Component\Rateworkimport\Administrator\Service\{WebsiteUrl,RowPlanner};
+use ListingBridge\Component\Listingbridge\Administrator\Service\{WebsiteUrl,RowPlanner};
 function websiteCheck(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
 $wikipedia='https://uk.wikipedia.org/wiki/Війська_зв%27язку_та_кібербезпеки_Збройних_Сил_України';
 $valid=[$wikipedia,'https://dnz_72.klasna.com','https://example.com/Сторінка?q=Київ#Розділ','https://example.com/%D0%9A%D0%B8%D1%97%D0%B2','https://dnz_149.dnepredu.com/','dnz_149.dnepredu.com','https://dnz_149.dnepredu.com/path?a=1#top','https://example.com/','example.com:8080/path','https://[2001:4860:4860::8888]/'];

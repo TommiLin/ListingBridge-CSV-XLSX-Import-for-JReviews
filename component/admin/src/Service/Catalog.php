@@ -1,5 +1,5 @@
 <?php
-namespace Ratework\Component\Rateworkimport\Administrator\Service;
+namespace ListingBridge\Component\Listingbridge\Administrator\Service;
 
 use Joomla\CMS\Component\ComponentHelper;
 
@@ -12,12 +12,12 @@ class Catalog
     public function __construct(Database $db) { $this->db=$db; }
     public function check(): void
     {
-        if (!ComponentHelper::isEnabled('com_jreviews')) { throw new \RuntimeException('Компонент JReviews не установлен или отключён.'); }
+        if (!ComponentHelper::isEnabled('com_jreviews')) { throw new \RuntimeException('JReviews is not installed or is disabled.'); }
         $tables=$this->db->driver->getTableList();
         foreach (['content','jreviews_content','jreviews_categories','jreviews_criteria','jreviews_fields','jreviews_groups','jreviews_fieldoptions','jreviews_listing_totals'] as $table) {
-            if (!in_array($this->db->driver->getPrefix().$table,$tables,true)) { throw new \RuntimeException('Не найдена таблица '.$table.'. Проверьте установку JReviews.'); }
+            if (!in_array($this->db->driver->getPrefix().$table,$tables,true)) { throw new \RuntimeException('Table not found: '.$table.'. Check the JReviews installation.'); }
         }
-        foreach (['contentid','featured','email','ipaddress'] as $column) { if (!isset($this->db->columns('jreviews_content')[$column])) { throw new \RuntimeException('Неподдерживаемая структура JReviews: '.$column); } }
+        foreach (['contentid','featured','email','ipaddress'] as $column) { if (!isset($this->db->columns('jreviews_content')[$column])) { throw new \RuntimeException('Unsupported JReviews structure: '.$column); } }
     }
     public function categories(): array
     {
@@ -26,17 +26,17 @@ class Catalog
     public function category(int $id): array
     {
         $category=$this->db->row('SELECT c.id,c.title,c.asset_id,j.criteriaid FROM '.$this->db->table('categories').' c JOIN '.$this->db->table('jreviews_categories')." j ON j.id=c.id AND j.`option`='com_content' WHERE c.extension='com_content' AND c.published>=0 AND c.id=".$id);
-        if (!$category) { throw new \RuntimeException('Категория не подключена к JReviews: '.$id); }
+        if (!$category) { throw new \RuntimeException('Category is not connected to JReviews: '.$id); }
         return $category;
     }
     public function resolveCategory($value,int $fallback=0,array $mapping=[]): int
     {
         $value=trim((string)$value);
-        if ($value==='') { if ($fallback<1) { throw new \RuntimeException('Не указана категория в строке файла.'); } $this->category($fallback);return $fallback; }
+        if ($value==='') { if ($fallback<1) { throw new \RuntimeException('No category specified in the file row.'); } $this->category($fallback);return $fallback; }
         foreach ($mapping as $entry) { if (trim((string)$entry['source'])===$value) { $id=(int)$entry['category_id'];$this->category($id);return $id; } }
-        if (ctype_digit($value)) { if ((float)$value>PHP_INT_MAX || (int)$value<1) { throw new \RuntimeException('Неверный ID категории: '.$value); }$id=(int)$value;$this->category($id);return $id; }
+        if (ctype_digit($value)) { if ((float)$value>PHP_INT_MAX || (int)$value<1) { throw new \RuntimeException('Invalid category ID: '.$value); }$id=(int)$value;$this->category($id);return $id; }
         $found=[];foreach ($this->categories() as $category) { if (mb_strtolower(trim($category['title']),'UTF-8')===mb_strtolower($value,'UTF-8')) { $found[]=(int)$category['id']; } }
-        if (count($found)!==1) { throw new \RuntimeException('Категория не найдена или название неоднозначно: '.$value.'. Используйте ID категории Joomla.'); }
+        if (count($found)!==1) { throw new \RuntimeException('Category not found or its name is ambiguous: '.$value.'. Use the Joomla category ID.'); }
         $this->category($found[0]);return $found[0];
     }
     public function fields(int $categoryId): array
@@ -44,13 +44,13 @@ class Catalog
         if (isset($this->types[$categoryId])) { return $this->types[$categoryId]; }
         $category=$this->category($categoryId);
         $criteria=$this->db->row('SELECT id,groupid FROM '.$this->db->table('jreviews_criteria').' WHERE id='.(int)$category['criteriaid']);
-        if (!$criteria) { throw new \RuntimeException('Категория «'.$category['title'].'» (#'.$categoryId.'): тип карточки JReviews #'.(int)$category['criteriaid'].' не найден. Выберите другую категорию или исправьте её настройку в JReviews.'); }
+        if (!$criteria) { throw new \RuntimeException('Category "'.$category['title'].'» (#'.$categoryId.'): JReviews listing type #'.(int)$category['criteriaid'].' was not found. Choose another category or fix its JReviews configuration.'); }
         preg_match_all('/\d+/',(string)$criteria['groupid'],$m); $groups=array_unique(array_map('intval',$m[0]));
         $rows=$groups?$this->db->rows('SELECT f.*,g.control_field AS group_control_field,g.control_value AS group_control_value FROM '.$this->db->table('jreviews_fields').' f JOIN '.$this->db->table('jreviews_groups')." g ON g.groupid=f.groupid WHERE g.type='content' AND f.location='content' AND f.published=1 AND f.groupid IN (".implode(',',$groups).') ORDER BY f.groupid,f.ordering'):[];
         $result=[];
         foreach ($rows as $field) {
             if (!str_starts_with($field['name'],'jr_')) { continue; }
-            if (!isset($this->db->columns('jreviews_content')[$field['name']])) { throw new \RuntimeException('Поле JReviews не имеет столбца значений: '.$field['name']); }
+            if (!isset($this->db->columns('jreviews_content')[$field['name']])) { throw new \RuntimeException('JReviews field has no value column: '.$field['name']); }
             $field['params']=json_decode($field['options'] ?: '{}',true) ?: [];
             $result[$field['name']]=$field;
         }

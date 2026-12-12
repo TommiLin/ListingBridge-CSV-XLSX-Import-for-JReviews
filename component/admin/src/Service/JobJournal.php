@@ -1,10 +1,10 @@
 <?php
-namespace Ratework\Component\Rateworkimport\Administrator\Service;
+namespace ListingBridge\Component\Listingbridge\Administrator\Service;
 
 /** Durable before/after snapshots and conservative reversal of this component's writes. */
 class JobJournal
 {
-    public function __construct(private Database $db,private ?ArticleGateway $articles=null,private ?JReviewsMediaAdapter $media=null)
+    public function __construct(private Database $db,private ?ArticleGateway $articles=null,private ?JReviewsMediaAdapter $media=null,private ?PurgeGateway $purger=null)
     {
         $this->articles??=new ArticleGateway($db);$this->media??=new JReviewsMediaAdapter;
     }
@@ -33,33 +33,37 @@ class JobJournal
     private function assertRow(array $current,array $after,array $before,array $allowed): void
     {
         foreach($allowed as $key){
-            if(!self::same([$current[$key]??null],[$after[$key]??null])&&!self::same([$current[$key]??null],[$before[$key]??null]))throw new \RuntimeException('Поле изменено вручную после импорта; откат остановлен: '.$key);
+            if(!self::same([$current[$key]??null],[$after[$key]??null])&&!self::same([$current[$key]??null],[$before[$key]??null]))throw new \RuntimeException('A field was edited manually after import; rollback was stopped: '.$key);
             unset($current[$key],$after[$key]);
         }
-        if(!self::same($current,$after))throw new \RuntimeException('Материал или медиа изменены после импорта. Автоматический откат остановлен.');
+        if(!self::same($current,$after))throw new \RuntimeException('The article or media changed after import. Automatic rollback was stopped.');
     }
-    public function rollback(int $id,array $plan): void
+    public function rollback(int $id,array &$plan,?callable $checkpoint=null): void
     {
         $undo=$plan['undo']??[];
-        if(empty($undo['after']['article']))throw new \RuntimeException('Для этой записи нет снимка после импорта. Автоматический откат недоступен.');
+        if(empty($undo['after']['article'])&&($plan['action']??'')==='create'){$owned=$this->capture($id);if(!$owned['article']||($owned['article']['note']??'')!==($plan['marker']??''))throw new \RuntimeException('The incomplete article no longer belongs to this import row.');foreach(['title','catid','created_by','introtext','fulltext'] as $field)if(isset($plan['article'][$field])&&!self::same([$plan['article'][$field]],[$owned['article'][$field]??null]))throw new \RuntimeException('The incomplete article changed after import: '.$field);$known=array_column(array_filter(array_map(static fn($item)=>$item['result']??[], $plan['media']??[])),'media_id');foreach($owned['media'] as $image)if(!in_array($image['media_id'],$known))throw new \RuntimeException('Unverified media was added to the incomplete article. Rollback stopped.');$undo['after']=$owned;}
+        if(empty($undo['after']['article']))throw new \RuntimeException('This record has no post-import snapshot. Automatic rollback is unavailable.');
         $after=$undo['after'];$before=$undo['before']??[];$current=$this->capture($id);
-        if(!$current['article'])throw new \RuntimeException('Материал удалён; откат невозможен.');
+        if(($plan['action']??'')==='create'&&!empty($plan['rollback_delete_started'])){if($current['article']&&($current['article']['note']??'')!==($plan['marker']??''))throw new \RuntimeException('The article no longer belongs to this import row.');($this->purger??new PurgeGateway($this->db))->remove($id);return;}
+        if(!$current['article'])throw new \RuntimeException('The article was deleted; rollback is unavailable.');
         if(($plan['action']??'')==='create'){
-            if(($current['article']['note']??'')!==($plan['marker']??''))throw new \RuntimeException('Материал больше не принадлежит этой записи импорта.');
-            $this->assertRow(self::article($current['article']),self::article($after['article']),['state'=>-2],['state']);
-            if(!self::same($current['custom']??[],$after['custom']??[])||!self::same($current['media'],$after['media']))throw new \RuntimeException('Данные JReviews изменены после создания. Откат остановлен.');
-            $this->articles->setPublication($id,-2);return;
+            if(($current['article']['note']??'')!==($plan['marker']??''))throw new \RuntimeException('The article no longer belongs to this import record.');
+            $this->assertRow(self::article($current['article']),self::article($after['article']),['state'=>$current['article']['state']??0],['state']);
+            if(!self::same(array_diff_key($current['custom']??[],array_flip(['views','hits','modified','modified_by','version'])),array_diff_key($after['custom']??[],array_flip(['views','hits','modified','modified_by','version'])))||!self::same($current['media'],$after['media']))throw new \RuntimeException('JReviews data changed after creation. Rollback was stopped.');
+            if((int)$this->db->value('SELECT COUNT(*) FROM '.$this->db->table('jreviews_comments')." WHERE pid=$id AND mode='com_content'")>0)throw new \RuntimeException('Reviews were added after import. Creation rollback was stopped to protect them.');
+            $plan['rollback_delete_started']=true;if($checkpoint)$checkpoint($plan);
+            ($this->purger??new PurgeGateway($this->db))->remove($id);return;
         }
-        if(empty($before['article'])||!isset($before['custom']))throw new \RuntimeException('Нет исходного снимка материала для отката.');
+        if(empty($before['article'])||!isset($before['custom']))throw new \RuntimeException('There is no original article snapshot for rollback.');
         $articleKeys=array_keys($plan['article_changes']??[]);
         if(($after['article']['images']??'')!==($before['article']['images']??''))$articleKeys[]='images';
         if(!empty($plan['published_by_job']))$articleKeys[]='state';
         $articleKeys=array_values(array_unique($articleKeys));$customKeys=array_keys($plan['custom_explicit']??[]);
-        $this->assertRow(self::article($current['article']),self::article($after['article']),$before['article'],$articleKeys);
-        $this->assertRow($current['custom']??[],$after['custom']??[],$before['custom'],$customKeys);
+        $this->assertRow(array_intersect_key(self::article($current['article']),array_flip($articleKeys)),array_intersect_key(self::article($after['article']),array_flip($articleKeys)),$before['article'],$articleKeys);
+        $this->assertRow(array_intersect_key($current['custom']??[],array_flip($customKeys)),array_intersect_key($after['custom']??[],array_flip($customKeys)),$before['custom'],$customKeys);
         $expected=array_column($after['media'],null,'media_id');$original=array_column($before['media'],null,'media_id');
-        if(count($current['media'])!==count($expected))throw new \RuntimeException('Состав медиа изменён после импорта. Откат остановлен.');
-        foreach($current['media'] as $row){$key=$row['media_id'];if(!isset($expected[$key]))throw new \RuntimeException('После импорта добавлено другое медиа. Откат остановлен.');$destination=$original[$key]??array_replace($expected[$key],['media_function'=>null,'published'=>0,'approved'=>0,'main_media'=>0]);$this->assertRow($row,$expected[$key],$destination,['media_function','published','approved','main_media']);}
+        if(count($current['media'])!==count($expected))throw new \RuntimeException('The set of media changed after import. Rollback was stopped.');
+        foreach($current['media'] as $row){$key=$row['media_id'];if(!isset($expected[$key]))throw new \RuntimeException('Other media was added after import. Rollback was stopped.');$destination=$original[$key]??array_replace($expected[$key],['media_function'=>null,'published'=>0,'approved'=>0,'main_media'=>0]);$this->assertRow($row,$expected[$key],$destination,['media_function','published','approved','main_media']);}
         $reverse=$plan;$reverse['before']=$after;$reverse['article_changes']=array_intersect_key($before['article'],array_flip($articleKeys));$reverse['custom_explicit']=array_intersect_key($before['custom'],array_flip($customKeys));$reverse['new_options']=[];
         $this->articles->updateExisting($reverse,true);
         if(!self::same($before['media'],$after['media'])){
