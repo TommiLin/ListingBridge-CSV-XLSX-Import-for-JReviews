@@ -3,6 +3,7 @@
 Replacement build with the ListingBridge extension identity and a migration bridge
 for older installations. Install manually over an existing 1.0.8; do not uninstall.
 
+- File and folder pickers, logging levels and status labels follow the component language independently of the browser locale.
 - Occupied external stores use a separate vault. Pending migration diagnostics remain downloadable.
 - Full cleanup removes orphaned private media collections and log files and clears the active job view.
 - One-click storage setup with automatic checks, migration progress and saved folder confirmation.

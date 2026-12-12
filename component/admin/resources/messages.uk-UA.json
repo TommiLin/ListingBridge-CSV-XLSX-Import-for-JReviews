@@ -1,4 +1,7 @@
 {
+  "The verified storage switch is committed. Resume cleanup to finish; stopping now is unavailable.": "Сховище вже змінено. Продовжте очищення, щоб завершити перенесення. Зупинка недоступна.",
+  "Invalid update status": "Некоректний стан оновлення",
+  "Invalid release version": "Некоректна версія випуску",
   "Complete setup": "Завершити налаштування",
   "Save changes": "Зберегти зміни",
   "Not checked": "Папку не перевірено",
@@ -742,7 +745,7 @@
   "The sodium extension is required to read encrypted storage.": "Для читання зашифрованого сховища потрібне розширення sodium.",
   "Storage authentication failed. Check the site secret and backup.": "Не вдалося перевірити цілісність сховища. Перевірте секрет сайту та резервну копію.",
   "Encrypted storage is busy. Retry shortly.": "Зашифроване сховище зайняте. Повторіть запит трохи пізніше.",
-  "Minimal retention allows only Off or Normal logging.": "Мінімальне зберігання дозволяє лише журналювання Off або Normal.",
+  "Minimal retention allows only Off or Normal logging.": "Мінімальне зберігання дозволяє лише режими «Вимкнено» та «Звичайний».",
   "Reviews were added after import. Creation rollback was stopped to protect them.": "Після імпорту додано відгуки. Відкіт створення зупинено для їх захисту.",
   "The incomplete article no longer belongs to this import row.": "Незавершений матеріал більше не належить цьому рядку імпорту.",
   "The incomplete article changed after import: ": "Незавершений матеріал змінено після імпорту: ",
