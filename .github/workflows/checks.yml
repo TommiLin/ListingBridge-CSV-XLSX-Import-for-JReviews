@@ -177,7 +177,7 @@ jobs:
     timeout-minutes: 10
     services:
       mariadb:
-        image: mariadb:10.11
+        image: mariadb:10.11.6
         env:
           MARIADB_ROOT_PASSWORD: listingbridge-ci
           MARIADB_DATABASE: listingbridge_ci
