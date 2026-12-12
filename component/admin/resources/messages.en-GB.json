@@ -1,4 +1,7 @@
 {
+  "The verified storage switch is committed. Resume cleanup to finish; stopping now is unavailable.": "The verified storage switch is committed. Resume cleanup to finish; stopping now is unavailable.",
+  "Invalid update status": "Invalid update status",
+  "Invalid release version": "Invalid release version",
   "Complete setup": "Complete setup",
   "Save changes": "Save changes",
   "Not checked": "Not checked",

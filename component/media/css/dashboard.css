@@ -375,3 +375,13 @@ html[data-color-scheme="dark"] .lb-import,html:not([data-color-scheme])[data-bs-
 #lb-setup-diagnostics[data-state="ok"] {color:var(--lb-success,inherit);font-weight:600}
 #lb-setup-diagnostics[data-state="error"] {color:var(--lb-danger,inherit);font-weight:600}
 #lb-setup-toast {position:absolute;bottom:12px;right:12px;padding:8px 14px;background:#176950;color:white;border-radius:6px;pointer-events:none;z-index:5}
+
+.lb-import .lb-picker-field{display:flex;align-items:center;position:relative;gap:10px;min-width:0;max-width:100%}
+.lb-import .lb-picker-field input[type=file]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+.lb-import .lb-picker-field .lb-picker-action{flex:none;max-width:100%;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
+.lb-import .lb-picker-field input:not(:disabled):hover+.lb-picker-action{background:var(--lb-accent-bg);color:var(--lb-accent);border-color:var(--lb-focus)}
+.lb-import .lb-picker-field input:focus-visible+.lb-picker-action{outline:2px solid var(--lb-focus);outline-offset:2px}
+.lb-import .lb-picker-field input:disabled~span{opacity:.6}
+.lb-import .lb-picker-field input:disabled{cursor:default}
+.lb-import .lb-picker-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--lb-muted)}
+@media(max-width:560px){.lb-import #lb-media-upload-area .lb-picker-field{flex-wrap:wrap;gap:4px}}
