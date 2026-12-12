@@ -16,7 +16,7 @@
     </tags>
     <targetplatform name="joomla" version="(5|6)\..*" />
     <php_minimum>8.1.0</php_minimum>
-    <sha256>a70d238dd13605aeb8d21bc4d4ce0569fe53e5825160693b93816bff39f38831</sha256>
+    <sha256>6cd0855aadbc0f01bc3d50b4ea85d4b6fa7d027f9522e2af456281761bdea6d7</sha256>
   </update>
   <update>
     <name>ListingBridge — CSV &amp; XLSX Import for JReviews</name>
@@ -34,6 +34,6 @@
     </tags>
     <targetplatform name="joomla" version="(5|6)\..*" />
     <php_minimum>8.1.0</php_minimum>
-    <sha256>7850efcc87f15237cc9daf4e19442cb23047f182a50838b40858d921eba79392</sha256>
+    <sha256>4fd5a6d205b537c73f52ac2141b3feee0bed8cb0f84907f9c72a6d95eb636b55</sha256>
   </update>
 </updates>

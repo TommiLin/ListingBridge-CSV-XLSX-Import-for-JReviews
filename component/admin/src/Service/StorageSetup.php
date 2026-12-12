@@ -7,8 +7,40 @@ use Joomla\CMS\Uri\Uri;
 final class StorageSetup
 {
     public function __construct(private Database $db,private int $actor){}
-    private function record():array{$row=$this->db->row("SELECT extension_id,params FROM ".$this->db->table('extensions')." WHERE element='com_listingbridge' AND type='component'");if(!$row)throw new \RuntimeException('Component settings not found.');$row['params']=json_decode($row['params']?:'{}',true,64,JSON_THROW_ON_ERROR);return $row;}
-    private function save(array $row):void{$this->db->update('extensions',['params'=>ImportService::json($row['params'])],'extension_id='.(int)$row['extension_id']);try{Factory::getCache('_system')->clean();}catch(\Throwable $ignored){}}
+    private function indexPath(array $pending):string
+    {
+        $name=$pending['index_file']??'';
+        if(!preg_match('/^storage-'.preg_quote((string)$pending['token'],'/').'-[a-f0-9]{16}\.json$/D',$name))throw new \RuntimeException('Invalid storage migration index.');
+        $root=StorageLocation::ensure($pending['destination'],false);$path=$root.'/'.$name;if(is_link($path))throw new \RuntimeException('Invalid storage migration index.');return $path;
+    }
+    private function record():array
+    {
+        $row=$this->db->row("SELECT extension_id,params FROM ".$this->db->table('extensions')." WHERE element='com_listingbridge' AND type='component'");
+        if(!$row)throw new \RuntimeException('Component settings not found.');$row['params']=json_decode($row['params']?:'{}',true,64,JSON_THROW_ON_ERROR);
+        $pending=$row['params']['storage_pending']??null;
+        if(!empty($pending['index_file'])){
+            $path=$this->indexPath($pending);if(!is_file($path)||filesize($path)>16*1024*1024)throw new \RuntimeException('Storage migration index is missing or too large. Original files were preserved.');
+            EncryptedFiles::configure(dirname($path),!empty($pending['index_encrypted']));
+            try{$index=json_decode(file_get_contents(EncryptedFiles::file($path)),true,64,JSON_THROW_ON_ERROR);}finally{EncryptedFiles::release();}
+            if(($index['token']??'')!==$pending['token']||!is_array($index['files']??null)||!is_array($index['created']??null))throw new \RuntimeException('Invalid storage migration index.');
+            $row['params']['storage_pending']['files']=$index['files'];$row['params']['storage_pending']['created']=$index['created'];$row['_index_file']=$path;
+        }return $row;
+    }
+    private function save(array $row):void
+    {
+        $previous=$row['_index_file']??null;$next=null;$params=$row['params'];
+        if(isset($params['storage_pending'])){
+            $pending=$params['storage_pending'];$pending['index_file']='storage-'.$pending['token'].'-'.bin2hex(random_bytes(8)).'.json';$pending['index_encrypted']=!empty($pending['encrypt'])||!empty($pending['old_encrypt']);
+            $next=$this->indexPath($pending);$index=ImportService::json(['token'=>$pending['token'],'files'=>$pending['files'],'created'=>$pending['created']??[]]);if(strlen($index)>16*1024*1024)throw new \RuntimeException('Storage migration index exceeds 16 MiB.');
+            EncryptedFiles::configure(dirname($next),$pending['index_encrypted']);
+            try{EncryptedFiles::put($next,$index);}finally{EncryptedFiles::release();}
+            unset($pending['files'],$pending['created']);$params['storage_pending']=$pending;
+        }
+        try{$this->db->update('extensions',['params'=>ImportService::json($params)],'extension_id='.(int)$row['extension_id']);}
+        catch(\Throwable $error){if($next&&is_file($next))EncryptedFiles::remove($next);throw $error;}
+        if($previous&&$previous!==$next&&is_file($previous))EncryptedFiles::remove($previous);
+        try{Factory::getCache('_system')->clean();}catch(\Throwable $ignored){}
+    }
     private function locked(callable $work){EncryptedFiles::lockForRequest();$driver=$this->db->driver;$name=LegacyMigration::lockName($driver);if((int)$driver->setQuery('SELECT GET_LOCK('.$driver->quote($name).',5)')->loadResult()!==1)throw new \RuntimeException('Another import is running. Retry storage setup shortly.',409);try{return $work();}finally{EncryptedFiles::release();$driver->setQuery('SELECT RELEASE_LOCK('.$driver->quote($name).')')->loadResult();}}
     public function probe():array
     {
@@ -30,7 +62,7 @@ final class StorageSetup
             $pending=['token'=>bin2hex(random_bytes(16)),'actor'=>$this->actor,'expires'=>time()+3600,'phase'=>$mode==='internal'?'probe':'copy','source'=>$source,'destination'=>$destination,'mode'=>$mode,'encrypt'=>$encrypted,'old_encrypt'=>!empty($params['encrypt_storage']),'zero'=>filter_var($options['zero']??false,FILTER_VALIDATE_BOOLEAN),'days'=>max(1,min(30,(int)($options['days']??1))),'keep_job'=>filter_var($options['keep_job']??false,FILTER_VALIDATE_BOOLEAN),'keep_rollback'=>filter_var($options['keep_rollback']??false,FILTER_VALIDATE_BOOLEAN),'remove_media'=>filter_var($options['remove_media']??false,FILTER_VALIDATE_BOOLEAN),'previous_setup'=>$params['setup_completed']??true,'destination_created'=>$destinationCreated,'created'=>[],'cursor'=>0,'files'=>$this->files($source)];
             if($mode==='internal'){$name='probe-'.bin2hex(random_bytes(16)).'.csv';$marker=bin2hex(random_bytes(16));if(file_put_contents($destination.'/'.$name,$marker)!==strlen($marker))throw new \RuntimeException('Could not create the browser protection probe.');$pending['probe']=$name;$pending['marker']=$marker;}
             else $row['params']['setup_completed']=false;
-            $row['params']['storage_pending']=$pending;$this->save($row);$result=$this->pendingPublic($pending);
+            $row['params']['storage_pending']=$pending;try{$this->save($row);}catch(\Throwable $error){if(isset($pending['probe'])&&is_file($destination.'/'.$pending['probe']))unlink($destination.'/'.$pending['probe']);if($destinationCreated)$this->removeEmptyCandidate($destination);throw $error;}$result=$this->pendingPublic($pending);
             if(isset($pending['probe'])){$relative=ltrim(substr(str_replace('\\','/',$destination),strlen(str_replace('\\','/',JPATH_ROOT))),'/');$result['url']=rtrim(Uri::root(),'/').'/'.$relative.'/'.$pending['probe'];$result['marker']=$pending['marker'];}
             return $result;
         });
@@ -49,8 +81,8 @@ final class StorageSetup
     {
         return $this->locked(function()use($token,$status,$readable,$acknowledge){$row=$this->record();$pending=$this->pending($row,$token);if($pending['phase']!=='probe'||time()>$pending['expires'])throw new \RuntimeException('The storage probe expired. Stop setup and try again.');
             if((!in_array($status,[403,404],true)||$readable)&&(!$pending['encrypt']||!$acknowledge))throw new \RuntimeException('The server does not deny direct file access. Configure the Nginx deny rule and retry, or explicitly enable encryption and acknowledge public ciphertext exposure.');
-            if(is_file($pending['destination'].'/'.$pending['probe']))unlink($pending['destination'].'/'.$pending['probe']);
-            unset($pending['probe'],$pending['marker']);$pending['phase']='copy';$row['params']['storage_pending']=$pending;$row['params']['setup_completed']=false;$this->save($row);return $this->pendingPublic($pending);
+            $probe=$pending['destination'].'/'.$pending['probe'];
+            unset($pending['probe'],$pending['marker']);$pending['phase']='copy';$row['params']['storage_pending']=$pending;$row['params']['setup_completed']=false;$this->save($row);if(is_file($probe))unlink($probe);return $this->pendingPublic($pending);
         });
     }
     public function batch(string $token):array
@@ -81,7 +113,15 @@ final class StorageSetup
         if(array_diff(scandir($path),array_merge(['.','..'],$guards)))return;
         foreach($guards as $name)if(is_file($path.'/'.$name)&&!is_link($path.'/'.$name))unlink($path.'/'.$name);@rmdir($path);
     }
-    public function stop(string $token):array{return $this->locked(function()use($token){$row=$this->record();$pending=$this->pending($row,$token);if($pending['phase']==='cleanup')throw new \RuntimeException('The verified storage switch is committed. Resume cleanup to finish; stopping now is unavailable.',409);if(isset($pending['probe'])&&is_file($pending['destination'].'/'.$pending['probe']))unlink($pending['destination'].'/'.$pending['probe']);if($pending['destination']!==$pending['source'])foreach(($pending['created']??[]) as $relative){$target=$pending['destination'].'/'.$relative;if(is_file($target))EncryptedFiles::remove($target);}
-if($pending['destination']!==$pending['source']&&!empty($pending['destination_created']))$this->removeEmptyCandidate($pending['destination']);
-$row['params']['setup_completed']=$pending['previous_setup'];unset($row['params']['storage_pending']);$this->save($row);return ['stopped'=>true,'settings'=>(new AppSettings($this->db))->get()];});}
+    public function stop(string $token):array
+    {
+        return $this->locked(function()use($token){$row=$this->record();$pending=$this->pending($row,$token);
+            if($pending['phase']==='cleanup')throw new \RuntimeException('The verified storage switch is committed. Resume cleanup to finish; stopping now is unavailable.',409);
+            $row['params']['setup_completed']=$pending['previous_setup'];unset($row['params']['storage_pending']);$this->save($row);
+            if(isset($pending['probe'])&&is_file($pending['destination'].'/'.$pending['probe']))unlink($pending['destination'].'/'.$pending['probe']);
+            if($pending['destination']!==$pending['source'])foreach(($pending['created']??[]) as $relative){$target=$pending['destination'].'/'.$relative;if(is_file($target))EncryptedFiles::remove($target);}
+            if($pending['destination']!==$pending['source']&&!empty($pending['destination_created']))$this->removeEmptyCandidate($pending['destination']);
+            return ['stopped'=>true,'settings'=>(new AppSettings($this->db))->get()];
+        });
+    }
 }

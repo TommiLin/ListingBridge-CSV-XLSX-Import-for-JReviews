@@ -331,3 +331,42 @@ html[data-color-scheme="dark"] .lb-import,html:not([data-color-scheme])[data-bs-
 .lb-import .lb-action-menu-body{box-sizing:border-box;width:min(340px,85vw);min-width:min(260px,85vw)}
 
 .lb-import #lb-open-settings{display:inline-flex;align-items:center;gap:7px}.lb-settings-icon{display:block;flex:none;width:18px;height:18px}
+
+/* Required storage settings share the active Joomla theme palette. */
+.lb-settings-dialog{--lb-req-amber:var(--lb-warning-text);--lb-req-green:var(--lb-success-text);--lb-req-ring:color-mix(in srgb,var(--lb-req-amber) 25%,transparent)}
+.lb-req{position:relative;min-width:0;margin:12px 0;padding:12px;border:1px solid transparent;border-radius:8px}
+.lb-req--pending{padding-top:32px}
+.lb-req--pending{border-color:var(--lb-req-amber);box-shadow:0 0 0 3px var(--lb-req-ring)}
+.lb-req__badge{position:absolute;top:6px;right:8px;max-width:calc(100% - 16px);padding:2px 7px;border-radius:4px;font-size:12px;font-weight:700;overflow-wrap:anywhere;background:var(--lb-warning-bg);color:var(--lb-req-amber)}
+.lb-import .lb-apply--blocked{opacity:.55;cursor:pointer}
+.lb-req--pulse{animation:lb-pulse .7s ease-in-out;animation-iteration-count:3}
+.lb-shake{animation:lb-shake .45s ease-in-out,lb-ring-flash .45s ease-out}
+@keyframes lb-pulse{0%,100%{box-shadow:0 0 0 3px var(--lb-req-ring)}50%{box-shadow:0 0 0 6px transparent}}
+@keyframes lb-shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+@keyframes lb-ring-flash{0%,100%{box-shadow:0 0 0 3px var(--lb-req-ring)}50%{box-shadow:0 0 0 5px var(--lb-req-ring)}}
+@media(prefers-reduced-motion:reduce){.lb-req--pulse,.lb-shake{animation:none!important;transform:none!important}}
+
+.lb-req:not(.lb-req--pending):not(.lb-req--done){padding:0;border:0;margin:0}
+
+/* Compact Settings vertically while retaining readable help and required-state signals. */
+.lb-import .lb-settings-section{padding:6px 0 8px}
+.lb-import .lb-settings-section h3{margin:0 0 6px;font-size:13px}
+.lb-import .lb-settings-section .lb-help{margin:3px 0;line-height:1.35}
+.lb-import .lb-settings-section .lb-checkbox{margin:5px 0;line-height:1.4}
+.lb-import .lb-settings-feedback{margin:6px 0;padding:6px 9px;line-height:1.4}
+.lb-import .lb-settings-tools{gap:6px;margin-top:6px}
+.lb-import .lb-settings-tools .lb-button{padding:6px 9px}
+.lb-import .lb-settings-section details{margin-top:7px}
+.lb-import .lb-settings-section .lb-req{margin:7px 0;padding:7px 9px}
+.lb-import .lb-settings-section .lb-req:not(.lb-req--pending):not(.lb-req--done){padding:0;margin:0;border:0}
+.lb-req__label{display:block;padding-right:100px;line-height:20px}
+.lb-req__badge{top:7px;right:8px;padding:1px 6px;font-size:11px;line-height:18px}
+.lb-import #lb-req-exposure.lb-req--pending,.lb-import #lb-req-exposure.lb-req--done{padding-right:100px}
+.lb-import #lb-setup-mode{max-width:none}
+.lb-import .lb-inline-setting{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0}
+.lb-import .lb-inline-setting select{width:78px;min-width:0;margin:0}
+.lb-import .lb-settings-section .lb-cleanup-options{gap:5px 14px;margin:5px 0}
+.lb-settings-tabs button{padding-top:8px;padding-bottom:8px}
+@media(max-width:600px){.lb-import .lb-settings-tools .lb-button{min-height:38px}.lb-req__label{padding-right:92px}}
+
+.lb-req:not(.lb-req--pending) .lb-req__label{padding-right:0}

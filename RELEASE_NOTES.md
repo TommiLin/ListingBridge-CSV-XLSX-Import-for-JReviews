@@ -3,6 +3,12 @@
 Replacement build with the ListingBridge extension identity and a migration bridge
 for older installations. Install manually over an existing 1.0.8; do not uninstall.
 
+- Compact storage settings; pending-only highlighting and a separate protection check.
+  Confirmation counters were removed and verified settings lose their decorations.
+- Store large migration indexes in protected checkpoint files instead of Joomla
+  params. Save failures preserve the previous checkpoint and original files.
+- Reuse identical packaged media across transfer jobs, including verified legacy
+  attachments; changed or missing media still produces an update.
 - Added storage setup, resumable verified migration, browser access checks,
   configurable retention and optional authenticated private-file encryption.
 - Fixed MariaDB transfer report export by quoting the reserved row_number identifier.
