@@ -16,6 +16,10 @@ for(const [tag,prefix,choose,empty,noFolder,normal] of [
  await test.addStyleTag({path:'component/media/css/dashboard.css'});
  await test.addScriptTag({path:'component/media/js/dashboard.js'});
  assert.equal(await test.locator('#lb-file-picker .lb-picker-action').textContent(),choose);
+   const pickerWidth=await test.locator('#lb-file-picker .lb-picker-action').evaluate(el=>getComputedStyle(el).width);
+   const uploadWidth=await test.locator('#lb-upload').evaluate(el=>getComputedStyle(el).width);
+   assert.equal(pickerWidth,uploadWidth,'File picker and Upload buttons have the same fixed width in every locale');
+   assert.ok(await test.locator('#lb-file-picker .lb-picker-action').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Localized picker label fits its button');
  const label=test.locator('#lb-file-picker .lb-picker-name');
  assert.equal(await label.textContent(),empty);
  assert.equal(await test.locator('#lb-media-upload-area .lb-picker-name').textContent(),noFolder);
