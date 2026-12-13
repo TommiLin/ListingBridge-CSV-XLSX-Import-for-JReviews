@@ -220,6 +220,11 @@ class RowPlanner
         foreach (self::assignments($settings) as $target=>$index) {
             if (in_array($target,$settings['skip_fields'] ?? [],true)) { continue; }
             $value=$raw[(int)$index] ?? '';
+            if($target==='media_jr_logo'&&isset($settings['transfer_missing_media'])&&is_array($settings['transfer_missing_media'])){
+                $references=[];
+                try{$references=MediaPlanner::references((string)$value,$target);}catch(\Throwable $ignored){}
+                if($references&&count(array_filter($references,static fn($reference)=>!isset($settings['transfer_missing_media'][$reference])))===0)$value='';
+            }
             if ($includeEmpty || $value!=='' || (isset($settings['_include_clear']) && in_array($target,$settings['clear_fields'] ?? [],true))) { $result[$target]=$value; }
         }
         return $result;

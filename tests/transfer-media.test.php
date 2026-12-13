@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/cleanup.test.php';
-use ListingBridge\Component\Listingbridge\Administrator\Service\{TransferMedia,TransferPackage,PrivateFiles,ImageDownloader,MediaPlanner,ImportService};
+use ListingBridge\Component\Listingbridge\Administrator\Service\{TransferMedia,TransferPackage,PrivateFiles,ImageDownloader,MediaPlanner,ImportService,RowPlanner};
 $db=new FixtureDatabase;$db->exec("ALTER TABLE listingbridge_rows ADD raw_data TEXT DEFAULT '[]'");$id=bin2hex(random_bytes(16));$destination=bin2hex(random_bytes(16));$broken=bin2hex(random_bytes(16));$zipId=bin2hex(random_bytes(16));$source=PrivateFiles::path($id,'csv');$image=PrivateFiles::path($id,'png');$zip=PrivateFiles::path($zipId,'zip');
 try{
  file_put_contents($source,"title,photos\nExample,images\n");$gd=imagecreatetruecolor(2,2);imagepng($gd,$image);imagedestroy($gd);
@@ -13,6 +13,13 @@ try{
  $files=$media->ready($load());$manifest=['filename'=>'source.csv','format'=>'csv','sheet'=>0,'headers'=>['title','photos'],'settings'=>$settings,'categories'=>[],'report'=>$report,'sha256'=>hash_file('sha256',$source)];TransferPackage::write($zip,$source,$manifest,$files);
  $unpacked=TransferPackage::unpack($zip,$destination,fn($package)=>$package['settings']);check($unpacked['report']===$report,'Optional error report survives transfer ZIP round trip');check($unpacked['format_version']===2&&$unpacked['settings']['media_source']==='upload','New package restores offline media source');$map=$unpacked['settings']['media_bundle_map'];check(count($map)===2,'Original references mapped to included files');
  foreach($files as $file)check(hash_file('sha256',PrivateFiles::directory().'/'.$destination.'.media/'.$file['filename'])===$file['sha256'],'Image checksum survives offline round trip');
+ $missing='https://example.invalid/missing.png';$missingZipId=bin2hex(random_bytes(16));$missingZip=PrivateFiles::path($missingZipId,'zip');
+ $missingManifest=['filename'=>'source.csv','format'=>'csv','sheet'=>0,'headers'=>['title','logo'],'settings'=>['mapping'=>['0'=>'title','1'=>'media_jr_logo'],'field_mapping'=>['title'=>0,'media_jr_logo'=>1],'defaults'=>[],'category_map'=>[]],'categories'=>[],'sha256'=>hash_file('sha256',$source),'media_warnings'=>[['reference'=>$missing,'message'=>'No downloaded copy is available.']]];
+ TransferPackage::write($missingZip,$source,$missingManifest,[]);$missingRestored=TransferPackage::unpack($missingZip,bin2hex(random_bytes(16)),fn($package)=>$package['settings']);
+ check(isset($missingRestored['settings']['transfer_missing_media'][$missing]),'Transfer records media references with no packaged copy');
+ $missingRow=RowPlanner::mappedValues(['Example',$missing],$missingRestored['settings']);check(($missingRow['title']??'')==='Example'&&!isset($missingRow['media_jr_logo']),'Unavailable transfer image is omitted from mapped row while other fields remain');
+ check(RowPlanner::mappedValues(['Example','https://example.invalid/present.png'],$missingRestored['settings'])['media_jr_logo']==='https://example.invalid/present.png','Unlisted media reference remains subject to normal validation');
+ @unlink($missingZip);
  $planned=(new MediaPlanner($db))->plan(['media_jr_gallery'=>json_encode($references)],0,'keep','default',false,'','upload',$destination,$map);check(count($planned)===2&&isset($planned[0]['local'])&&$planned[0]['original_url']===$references[0],'Original spreadsheet URLs resolve to packaged files without HTTP');
  check($planned[0]['url']===$references[0],'Bundled remote media preserves its original import identity');
  $otherCollection=bin2hex(random_bytes(16));try{$otherFolder=\ListingBridge\Component\Listingbridge\Administrator\Service\LocalImages::folder('upload',$otherCollection,true);foreach($files as $file)copy($file['path'],$otherFolder.'/'.$file['filename']);$repeated=(new MediaPlanner($db))->plan(['media_jr_gallery'=>json_encode($references)],0,'keep','default',false,'','upload',$otherCollection,$map);check($planned[0]['url']===$repeated[0]['url']&&MediaPlanner::jreviewsMarker(42,$planned[0])===MediaPlanner::jreviewsMarker(42,$repeated[0]),'Repeated transfer jobs keep the same media marker despite different private folders');}finally{PrivateFiles::purge($otherCollection);}
