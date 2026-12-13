@@ -60,6 +60,15 @@ final class TransferPackage
             if($total>LocalImages::MAX_TOTAL||count(array_unique($expected))!==count($expected))throw new \RuntimeException('Transfer image limits or names are invalid.');
             $actual=[];for($i=0;$i<$zip->numFiles;$i++)$actual[]=$zip->getNameIndex($i);sort($actual);sort($expected);if($actual!==$expected)throw new \RuntimeException('Unexpected or duplicate transfer archive entries.');
             if($media){$manifest['settings']['media_source']='upload';$manifest['settings']['media_upload_id']=$jobId;$manifest['settings']['media_folder']='';$manifest['settings']['media_bundle_map']=$map;}
+            $manifest['settings']['transfer_missing_media']=[];
+            foreach($manifest['media_warnings']??[] as $warning){
+                $reference=$warning['reference']??null;
+                if(is_string($reference)&&$reference!==''&&!isset($map[$reference]))$manifest['settings']['transfer_missing_media'][$reference]=true;
+            }
+            if($manifest['settings']['transfer_missing_media']&&!$map){
+                $manifest['settings']['media_source']='url';
+                unset($manifest['settings']['media_upload_id'],$manifest['settings']['media_folder'],$manifest['settings']['media_bundle_map']);
+            }
             $entry='source.'.$manifest['format'];
             $info=$zip->statName($entry);
             if(!$info||$info['size']<1||$info['size']>self::SOURCE_LIMIT){
