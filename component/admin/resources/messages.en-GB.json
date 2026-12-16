@@ -12,6 +12,8 @@
   "Settings saved. Using folder: {0}": "Settings saved. Using folder: {0}",
   "Moving files: {0} of {1}": "Moving files: {0} of {1}",
   "Cleaning up\u2026": "Cleaning up…",
+  "Cleaning up: {0} of {1}": "Cleaning up: {0} of {1}",
+  "Saving\u2026": "Saving…",
   "Choose a folder outside the site.": "Choose a folder outside the site.",
   "The server fixes the storage folder via LISTINGBRIDGE_STORAGE_PATH.": "The server fixes the storage folder via LISTINGBRIDGE_STORAGE_PATH.",
   "Some articles have incomplete JReviews relations. Resume the previous job first; repeat has not stopped it.": "Some articles have incomplete JReviews relations. Resume the previous job first; repeat has not stopped it.",

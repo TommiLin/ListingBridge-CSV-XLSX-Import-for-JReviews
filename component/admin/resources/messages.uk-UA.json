@@ -12,6 +12,8 @@
   "Settings saved. Using folder: {0}": "Налаштування збережено. Використовується папка: {0}",
   "Moving files: {0} of {1}": "Переносимо файли: {0} з {1}",
   "Cleaning up\u2026": "Завершуємо перенесення…",
+  "Cleaning up: {0} of {1}": "Завершуємо перенесення: {0} з {1}",
+  "Saving\u2026": "Зберігаємо…",
   "Choose a folder outside the site.": "Виберіть папку поза сайтом.",
   "The server fixes the storage folder via LISTINGBRIDGE_STORAGE_PATH.": "Папку задано на сервері через LISTINGBRIDGE_STORAGE_PATH.",
   "Some articles have incomplete JReviews relations. Resume the previous job first; repeat has not stopped it.": "Деякі матеріали мають незавершені зв’язки JReviews. Спочатку продовжте попереднє завдання; повтор його не зупинив.",

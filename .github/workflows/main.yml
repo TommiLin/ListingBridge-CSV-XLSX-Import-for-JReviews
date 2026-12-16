@@ -71,6 +71,7 @@ jobs:
           php tests/storage-setup.test.php
           php tests/identity-migration.test.php
           php tests/zero-retention.test.php
+          php tests/storage-batching.test.php
           node --check tests-component/media/js/tests.js
       - name: Dashboard regression tests
         run: |
@@ -84,6 +85,7 @@ jobs:
           node tests/required-settings.test.cjs
           node tests/categories.test.cjs
           node tests/transfer-ui.test.cjs
+          node tests/storage-inplace.test.cjs
       - name: Actual-template browser checks
         run: |
           npm install --ignore-scripts --no-audit --no-fund
