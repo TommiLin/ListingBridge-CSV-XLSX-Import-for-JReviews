@@ -1,4 +1,26 @@
-# ListingBridge 1.0.8
+# ListingBridge 1.0.9
+
+Fixes the slow storage settings save and calms the Settings dialog.
+
+- Saving retention or other options without changing the storage folder, mode or encryption
+  moves no files. Previously every save restarted a full migration (about 6,000 files,
+  20-30 minutes). Internal storage reuses the working vault; a new vault is created only
+  for first setup, a mode switch or an encryption change.
+- Migration copies up to 250 files and cleans up to 1,000 files per request instead of one.
+  The file list is written once; progress is a small cursor, and created copies are logged
+  in one small segment per request so Stop still rolls back exactly what was created. A batch
+  whose progress could not be saved is repeated without losing its rollback journal.
+  Migrations started on 1.0.8 can be resumed or stopped. The Joomla cache is flushed on
+  phase changes only.
+- Cleanup shows "Cleaning up: N of M".
+- Saving without moving files no longer reloads the page. After a real migration the dialog
+  reopens directly on Storage setup, hidden until its data is loaded.
+- "Settings saved" is plain green text next to Save changes. Logging moved into the General
+  tab. All tabs share one layout cell so the dialog keeps one height; spacing is tighter.
+
+Back up the database, storage and Joomla site secret before upgrading.
+
+## 1.0.8
 
 Replacement build with the ListingBridge extension identity and a migration bridge
 for older installations. Install manually over an existing 1.0.8; do not uninstall.

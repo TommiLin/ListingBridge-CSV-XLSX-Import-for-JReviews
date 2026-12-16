@@ -1,6 +1,7 @@
 from pathlib import Path
 import xml.etree.ElementTree as ET, zipfile, hashlib
 root=Path(__file__).resolve().parents[1];dist=root/'dist';checked=0
+VERSION=ET.parse(root/'component/com_listingbridge.xml').getroot().findtext('version')  # single source of truth for the release version
 assert len(list(dist.iterdir()))==8
 for feed in ['listingbridge','listingbridgetests']:
  for update in ET.parse(dist/(feed+'.xml')).getroot().findall('update'):
@@ -13,10 +14,10 @@ for feed in ['listingbridge','listingbridgetests']:
    names=archive.namelist()
    assert not any(n.startswith('/') or '..' in Path(n).parts or '_storage' in Path(n).parts or 'tmp' in Path(n).parts for n in names)
    manifest=ET.fromstring(archive.read(update.findtext('element')+'.xml'))
-   assert manifest.findtext('version')==update.findtext('version')=='1.0.8'
+   assert manifest.findtext('version')==update.findtext('version')==VERSION
    if update.findtext('element')=='com_rateworkimport':
     embedded=ET.fromstring(archive.read('listingbridge/com_listingbridge.xml'))
-    assert embedded.findtext('version')=='1.0.8'
+    assert embedded.findtext('version')==VERSION
     assert archive.read('listingbridge/admin/src/Service/EncryptedFiles.php')
    else:
     assert manifest.findtext('updateservers/server').endswith('/'+feed+'.xml')

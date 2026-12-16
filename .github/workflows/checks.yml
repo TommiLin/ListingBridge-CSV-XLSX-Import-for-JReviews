@@ -110,6 +110,7 @@ jobs:
           php tests/storage-setup.test.php
           php tests/identity-migration.test.php
           php tests/zero-retention.test.php
+          php tests/storage-batching.test.php
 
       - name: JavaScript syntax and regression tests
 
@@ -130,6 +131,7 @@ jobs:
           node tests/required-settings.test.cjs
           node tests/categories.test.cjs
           node tests/transfer-ui.test.cjs
+          node tests/storage-inplace.test.cjs
 
 
       - name: Build installer packages and update feeds

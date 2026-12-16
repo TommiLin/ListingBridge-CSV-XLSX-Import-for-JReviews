@@ -375,7 +375,7 @@ html[data-color-scheme="dark"] .lb-import,html:not([data-color-scheme])[data-bs-
 #lb-setup-diagnostics { overflow-wrap:anywhere }
 #lb-setup-diagnostics[data-state="ok"] {color:var(--lb-success,inherit);font-weight:600}
 #lb-setup-diagnostics[data-state="error"] {color:var(--lb-danger,inherit);font-weight:600}
-#lb-setup-toast {position:absolute;bottom:12px;right:12px;padding:8px 14px;background:#176950;color:white;border-radius:6px;pointer-events:none;z-index:5}
+#lb-setup-toast{display:inline;margin:0 0 0 4px;padding:0;border:0;background:none;color:var(--lb-success-text,#2fbf8f);font-weight:600;font-size:13px}.lb-settings-dialog.lb-settings--booting{visibility:hidden}
 
 .lb-import .lb-picker-field{display:flex;align-items:center;position:relative;gap:10px;min-width:0;max-width:100%}
 .lb-import .lb-picker-field input[type=file]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
@@ -386,3 +386,14 @@ html[data-color-scheme="dark"] .lb-import,html:not([data-color-scheme])[data-bs-
 .lb-import .lb-picker-field input:disabled{cursor:default}
 .lb-import .lb-picker-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--lb-muted)}
 @media(max-width:560px){.lb-import #lb-media-upload-area .lb-picker-field{flex-wrap:wrap;gap:4px}}
+/* All settings panes share one grid cell: the dialog is as tall as its tallest tab, so it never jumps between tabs. */
+.lb-import .lb-settings-panes{display:grid}
+.lb-import .lb-settings-panes>section{grid-area:1/1;min-width:0}
+.lb-import .lb-settings-panes>section[hidden]{display:block!important;visibility:hidden;pointer-events:none}
+/* Compact spacing inside the dialog. */
+.lb-import .lb-settings-dialog{padding:14px 16px}
+.lb-import .lb-settings-section .lb-checkbox{margin:2px 0}
+.lb-import .lb-settings-section .lb-req{margin:4px 0}
+.lb-import .lb-settings-section details{margin-top:5px}
+.lb-import .lb-settings-section label{margin-top:0}
+.lb-import .lb-settings-subheading{margin:10px 0 4px;padding-top:8px;border-top:1px solid rgba(128,128,128,.3);font-size:13px}

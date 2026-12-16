@@ -1,17 +1,17 @@
-ListingBridge 1.0.8
+ListingBridge 1.0.9
 CSV & XLSX Import for JReviews
 
 INSTALLATION AND IDENTITY MIGRATION
-Install listingbridge-1.0.8.zip in Joomla 5/6 through Extensions > Install.
+Install listingbridge-1.0.9.zip in Joomla 5/6 through Extensions > Install.
 Do not uninstall the existing importer first. The active extension identity is
 com_listingbridge; database tables, namespace and media use ListingBridge names.
 The installer migrates the former component's job tables and parameters, hides its
 menu and disables its extension. Conflicting nonempty target tables stop migration
 without overwriting either copy. Legacy markers are read only for compatibility.
-The separate listingbridge-legacy-update-1.0.8.zip bridges the old Joomla update
+The separate listingbridge-legacy-update-1.0.9.zip bridges the old Joomla update
 channel to the renamed component. Use the ordinary installer for manual upgrades.
-An installed 1.0.8 requires manual installation of this replacement: Joomla does
-not offer an equal version as a newer update. Back up the database and files first.
+An installed com_listingbridge 1.0.8 receives 1.0.9 as an ordinary Joomla update; manual
+installation also works. Back up the database and files first.
 ListingBridge Tests is an optional separate English-only administrator component.
 
 STORAGE SETUP
@@ -24,8 +24,10 @@ _storage/vault-<random>. Apache and IIS guards are generated. The browser fetche
 a real nonsecret probe and requires HTTP 403/404. Nginx needs a matching deny rule.
 If hosting cannot block public reads, encryption and explicit exposure consent
 are required. The probe contains no job data. Do not disable protection casually.
-Migration copies one known file per batch, verifies plaintext SHA-256, switches
-configuration only after copying, then removes old copies. Resume interrupted
+Migration copies and verifies known files in bounded batches (plaintext SHA-256), switches
+configuration only after copying, then removes old copies in batches with visible progress.
+Saving options that do not change the folder, mode or encryption (retention, defaults)
+moves no files. Resume interrupted
 migration. Stop is available before the committed cleanup phase. Unknown files
 are not deleted. Back up an internal vault separately: uninstalling the component
 can remove its directory. Back up configured storage before server maintenance.
