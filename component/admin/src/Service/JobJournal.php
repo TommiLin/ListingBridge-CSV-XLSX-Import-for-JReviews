@@ -20,7 +20,8 @@ class JobJournal
     }
     private static function article(array $row): array
     {
-        unset($row['hits'],$row['checked_out'],$row['checked_out_time'],$row['modified'],$row['modified_by'],$row['version']);return $row;
+        // Joomla reorders sibling articles on every new save; ordering is Joomla-managed like hits/version and never blocks rollback.
+        unset($row['hits'],$row['checked_out'],$row['checked_out_time'],$row['modified'],$row['modified_by'],$row['version'],$row['ordering']);return $row;
     }
     public static function same(array $a,array $b): bool { return self::normalized($a)===self::normalized($b); }
     public function publish(int $id,array &$plan): void
