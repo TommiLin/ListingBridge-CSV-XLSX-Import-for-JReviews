@@ -126,12 +126,14 @@ class ImportService
 
     private function retentionDefaults():array
     {
-        $params=class_exists(\Joomla\CMS\Component\ComponentHelper::class)&&method_exists(\Joomla\CMS\Component\ComponentHelper::class,'getParams')?\Joomla\CMS\Component\ComponentHelper::getParams('com_listingbridge'):null;
-        $values=[];foreach(['zero_retention','default_keep_job','default_keep_rollback','default_remove_media'] as $key)$values[$key]=$params?filter_var($params->get($key,false),FILTER_VALIDATE_BOOLEAN):false;return $values;
+        $settings=(new AppSettings($this->db))->get();
+        return ['retention_mode'=>$settings['retention_mode'],'retention_days'=>$settings['retention_days'],
+            'zero_retention'=>$settings['retention_mode']==='immediate','default_keep_job'=>$settings['default_keep_job'],
+            'default_keep_rollback'=>$settings['default_keep_rollback'],'default_remove_media'=>$settings['default_remove_media']];
     }
     private function registerSource(string $id,string $format,string $name,string $delimiter,bool $saveJob,array $transfer=[],bool $reserved=false): array
     {
-        $retention=$this->retentionDefaults();$saveJob=$retention['zero_retention']?false:($saveJob||$retention['default_keep_job']||$retention['default_keep_rollback']);
+        $retention=$this->retentionDefaults();$extended=$retention['retention_mode']==='extended';$saveJob=$retention['retention_mode']==='immediate'?false:($saveJob||($extended&&($retention['default_keep_job']||$retention['default_keep_rollback'])));
         $path=PrivateFiles::path($id,$format);
         @chmod($path,0600);
         try {
@@ -145,7 +147,7 @@ class ImportService
             }
             $filename=mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u','_',basename($name)) ?: 'import.'.$format,0,250);
             $now=gmdate('Y-m-d H:i:s');
-            $settings=['mapping'=>[],'defaults'=>[],'category_id'=>0,'owner_id'=>$this->user,'state'=>0,'copy_name'=>true,'source_namespace'=>'companies','mode'=>'auto','match'=>'id','save_job'=>$saveJob,'keep_rollback'=>$retention['zero_retention']?false:$retention['default_keep_rollback'],'zero_retention'=>$retention['zero_retention'],'default_remove_media'=>$retention['default_remove_media']];
+            $settings=['mapping'=>[],'defaults'=>[],'category_id'=>0,'owner_id'=>$this->user,'state'=>0,'copy_name'=>true,'source_namespace'=>'companies','mode'=>'auto','match'=>'id','save_job'=>$saveJob,'keep_rollback'=>$extended?$retention['default_keep_rollback']:false,'zero_retention'=>$retention['retention_mode']==='immediate','retention_mode'=>$retention['retention_mode'],'retention_days'=>$retention['retention_days'],'default_remove_media'=>$retention['default_remove_media']];
             $values=['id'=>$id,'user_id'=>$this->user,'filename'=>$filename,'format'=>$format,'status'=>'uploaded','headers'=>'[]','settings'=>self::json($settings),'meta'=>self::json($meta),'created'=>$now,'modified'=>$now];
             if($reserved){$this->assertUploadTicket($id);$this->db->update('listingbridge_jobs',$values,'id='.$this->db->q($id).' AND user_id='.$this->user);}else $this->db->insert('listingbridge_jobs',$values);
         } catch (\Throwable $e) { @unlink($path); throw $e; }
@@ -200,7 +202,12 @@ class ImportService
                 if ($done && (!$headers || !$total)) { throw new \RuntimeException('No headers or data to import.'); }
                 $this->update($id,['meta'=>$meta,'headers'=>$headers,'total'=>$total,'revision'=>$revision+1,'status'=>$done?'staged':'preparing']);
             });
-            if($done&&!empty($job['settings']['zero_retention'])){unset($reader,$xlsx);foreach(['csv','xlsx','sheet.xml','strings.xml','strings.bin','strings.idx'] as $extension)if(!EncryptedFiles::remove(PrivateFiles::path($id,$extension)))throw new \RuntimeException('Could not remove the source in minimal-retention mode. Retry cleanup.');}
+            unset($reader);
+            if($done&&RetentionPolicy::mode($job['settings'])==='immediate'){
+                // Immediate mode never keeps the source after parsing; staged rows are the recovery record.
+                // Keep transfer media collections intact until the import has consumed them.
+                PrivateFiles::purge($id,'zip');
+            }
             return $this->status($id);
         });
     }
@@ -273,7 +280,7 @@ class ImportService
             $clearable=array_merge(['introtext','fulltext','metakey','metadesc','publish_up','publish_down'],array_filter($allowed,static fn($name)=>str_starts_with($name,'jr_')));
             foreach ($clearFields as $name) { if (!is_string($name) || !in_array($name,$seen,true) || !in_array($name,$clearable,true) || ($match==='field' && $name===$matchField)) { throw new \RuntimeException('This field cannot be cleared by an empty cell: '.(is_scalar($name)?$name:'')); } }
             $namespace=(string)($input['source_namespace'] ?? 'companies');
-            if (!preg_match('/^[A-Za-z0-9_.-]{1,60}$/D',$namespace)) { throw new \RuntimeException('Source namespace: 1–60 Latin letters, digits, periods, hyphens or underscores.'); }
+            if (!preg_match('/^[A-Za-z0-9_.-]{1,60}$/D',$namespace)) { throw new \RuntimeException('Source namespace: 1-60 Latin letters, digits, periods, hyphens or underscores.'); }
             $optionMapping=RowPlanner::cleanOptionMapping($input['option_mapping'] ?? [],array_column($this->catalog->allFields(),null,'name'));
             $filenameMode=$input['media_filename']??'keep';if(!is_string($filenameMode)||!in_array($filenameMode,['keep','title','numeric'],true))throw new \RuntimeException('Invalid media filename mode.');
             $mediaAction=$input['media_action']??'default';
@@ -286,8 +293,21 @@ class ImportService
                 if($uploadId!==$id){$ancestor=$job['meta']['repeat_of']??null;$seen=[];$allowed=false;while($ancestor&&!isset($seen[$ancestor])){$seen[$ancestor]=true;if($ancestor===$uploadId){$allowed=true;break;}$parent=$this->db->row('SELECT meta FROM '.$this->db->table('listingbridge_jobs').' WHERE id='.$this->db->q($ancestor).' AND user_id='.$this->user);$ancestor=$parent?(json_decode($parent['meta'],true)['repeat_of']??null):null;}if(!$allowed)throw new \RuntimeException('Upload the image folder for this job.');}
 
             }
-            $settings=['media_bundle_map'=>!empty($input['media_bundle_clear'])?[]:((($job['settings']['media_bundle_map']??null)&&$mediaSource==='upload')?$job['settings']['media_bundle_map']:(($job['meta']['transfer']['settings']['media_bundle_map']??null)&&$mediaSource==='upload'?$job['meta']['transfer']['settings']['media_bundle_map']:[])),'media_source'=>$mediaSource,'media_folder'=>$mediaSource==='server'?$mediaFolder:'','media_upload_id'=>$mediaSource==='upload'?$uploadId:'','media_action'=>$mediaAction,'media_main'=>filter_var($input['media_main']??false,FILTER_VALIDATE_BOOLEAN),'apply_publication'=>filter_var($input['apply_publication']??false,FILTER_VALIDATE_BOOLEAN),'media_filename'=>$filenameMode,'title_fallback'=>filter_var($input['title_fallback']??true,FILTER_VALIDATE_BOOLEAN),'option_mapping'=>$optionMapping,'mapping'=>$clean,'field_mapping'=>$assignments,'skip_fields'=>array_values(array_unique($skipFields)),'defaults'=>$cleanDefaults,'category_id'=>(int)$category,'category_from_file'=>$categoryFromFile,'category_map'=>$categoryFromFile?$cleanCategoryMap:[],'zero_retention'=>!empty($job['settings']['zero_retention']),'keep_rollback'=>!empty($job['settings']['keep_rollback']),'default_remove_media'=>!empty($job['settings']['default_remove_media']),'save_job'=>!empty($job['settings']['zero_retention'])?false:filter_var($job['settings']['save_job']??false,FILTER_VALIDATE_BOOLEAN),'owner_id'=>(int)$owner,'state'=>(int)$state,'copy_name'=>filter_var($input['copy_name'] ?? true,FILTER_VALIDATE_BOOLEAN),'source_namespace'=>$namespace,'mode'=>$mode,'match'=>$match,'match_field'=>$matchField,'clear_fields'=>array_values(array_unique($clearFields)),'create_options'=>filter_var($input['create_options'] ?? false,FILTER_VALIDATE_BOOLEAN)];
-            $this->db->transaction(function() use($id,$settings,$revision) {
+            $settings=['media_bundle_map'=>!empty($input['media_bundle_clear'])?[]:((($job['settings']['media_bundle_map']??null)&&$mediaSource==='upload')?$job['settings']['media_bundle_map']:(($job['meta']['transfer']['settings']['media_bundle_map']??null)&&$mediaSource==='upload'?$job['meta']['transfer']['settings']['media_bundle_map']:[])),'media_source'=>$mediaSource,'media_folder'=>$mediaSource==='server'?$mediaFolder:'','media_upload_id'=>$mediaSource==='upload'?$uploadId:'','media_action'=>$mediaAction,'media_main'=>filter_var($input['media_main']??false,FILTER_VALIDATE_BOOLEAN),'apply_publication'=>filter_var($input['apply_publication']??false,FILTER_VALIDATE_BOOLEAN),'media_filename'=>$filenameMode,'title_fallback'=>filter_var($input['title_fallback']??true,FILTER_VALIDATE_BOOLEAN),'option_mapping'=>$optionMapping,'mapping'=>$clean,'field_mapping'=>$assignments,'skip_fields'=>array_values(array_unique($skipFields)),'defaults'=>$cleanDefaults,'category_id'=>(int)$category,'category_from_file'=>$categoryFromFile,'category_map'=>$categoryFromFile?$cleanCategoryMap:[],'zero_retention'=>RetentionPolicy::mode($job['settings'])==='immediate','keep_rollback'=>RetentionPolicy::mode($job['settings'])==='immediate'?false:!empty($job['settings']['keep_rollback']),'default_remove_media'=>!empty($job['settings']['default_remove_media']),'save_job'=>RetentionPolicy::mode($job['settings'])==='immediate'?false:filter_var($job['settings']['save_job']??false,FILTER_VALIDATE_BOOLEAN),'owner_id'=>(int)$owner,'state'=>(int)$state,'copy_name'=>filter_var($input['copy_name'] ?? true,FILTER_VALIDATE_BOOLEAN),'source_namespace'=>$namespace,'mode'=>$mode,'match'=>$match,'match_field'=>$matchField,'clear_fields'=>array_values(array_unique($clearFields)),'create_options'=>filter_var($input['create_options'] ?? false,FILTER_VALIDATE_BOOLEAN)];
+            $this->db->transaction(function() use($id,$settings,$revision,$job) {
+                // Keep transfer provenance after the temporary manifest is discarded.
+                $settings['retention_mode']=RetentionPolicy::mode($job['settings']);
+                $settings['zero_retention']=$settings['retention_mode']==='immediate';
+                $settings['retention_days']=RetentionPolicy::days($job['settings']);
+                $settings['transfer_media_only']=isset($job['meta']['transfer']) || !empty($job['settings']['transfer_media_only']);
+                if($settings['transfer_media_only']){
+                    foreach(MediaPlanner::TARGETS as $target){
+                        if(!array_key_exists($target,$settings['defaults']))continue;
+                        $value=RowPlanner::bundledMediaValue((string)$settings['defaults'][$target],$target,$settings['media_bundle_map']);
+                        if($value===null)unset($settings['defaults'][$target]);
+                        else $settings['defaults'][$target]=$value;
+                    }
+                }
                 $this->db->update('listingbridge_rows',['status'=>'staged','payload'=>'[]','message'=>'','fingerprint'=>'','source_fingerprint'=>'','article_id'=>0],'job_id='.$this->db->q($id)." AND status<>'source_error'");
                 $meta=$this->job($id)['meta'];unset($meta['transfer']);$meta['media_progress']=['total'=>0,'done'=>0];$this->update($id,['meta'=>$meta,'settings'=>$settings,'revision'=>$revision+1,'status'=>'configured','validation_cursor'=>0,'import_cursor'=>0]);
             });
@@ -406,7 +426,14 @@ class ImportService
             $this->update($id,['import_cursor'=>$cursor,'revision'=>$revision+1,'status'=>$remaining?'importing':($otherReady?'validated':($bad?'finished_errors':'finished'))]);
             try { Factory::getCache('com_content')->clean(); } catch (\Throwable $e) { /* Saved rows must remain resumable. */ }
             DebugLog::write('import.batch',['job_id'=>$id,'done'=>$cursor,'status'=>$remaining?'importing':($otherReady?'validated':($bad?'finished_errors':'finished'))]);
-            $result=$this->status($id);if(!$remaining&&!$otherReady){DebugLog::finish($id);if(!$bad&&!empty($job['settings']['zero_retention'])){(new CleanupService($this->db,$this->user))->run($id,false,false,false);$result=$this->status($id);}}return $result;
+            if(!$remaining&&!$otherReady){
+                $meta=$this->job($id)['meta'];
+                $retentionSettings=$job['settings'];
+                if($bad&&RetentionPolicy::mode($retentionSettings)==='immediate'){$retentionSettings['retention_mode']='minimal';$retentionSettings['zero_retention']=false;}
+                $meta['retention_expires']=RetentionPolicy::deadline($retentionSettings,time());
+                $this->update($id,['meta'=>$meta]);
+            }
+            $result=$this->status($id);if(!$remaining&&!$otherReady){DebugLog::finish($id);if(!$bad&&RetentionPolicy::mode($job['settings'])==='immediate'){(new CleanupService($this->db,$this->user))->run($id,false,false,false);$result=$this->status($id);}}return $result;
         });
     }
     protected function journal(): JobJournal { return new JobJournal($this->db,$this->articleGateway()); }
@@ -676,6 +703,14 @@ class ImportService
         foreach ($this->db->rows('SELECT status,COUNT(*) AS qty FROM '.$this->db->table('listingbridge_rows').' WHERE job_id='.$this->db->q($id).' GROUP BY status') as $row) { $counts[$row['status']]=(int)$row['qty']; }
         $job['counts']=$counts;$job['options_editable']=!$job['cleanup_finalized']&&!in_array($job['status'],['uploaded','preparing','validating'],true)&&($editable||($counts['action_required']??0)>0||($counts['error']??0)>0);
         $job['media_progress']=$meta['media_progress']??['total'=>0,'done'=>0];
+        $job['retention_expires']=$meta['retention_expires']??null;
+        $job['retention_saved']=!empty($job['settings']['save_job'])||!empty($job['settings']['keep_rollback']);
+        $job['retention_blocked']=false;
+        if($job['status']==='finished_errors'&&!$job['retention_saved']){
+            $job['retention_blocked']=(bool)$this->db->value('SELECT COUNT(*) FROM '.$this->db->table('listingbridge_rows').' WHERE job_id='.$this->db->q($id)
+                ." AND status IN ('creating','incomplete','import_error') AND (article_id>0 OR JSON_UNQUOTE(JSON_EXTRACT(payload,'$.update_started'))='true')");
+        }
+        $job['retention_mode']=RetentionPolicy::mode($job['settings']);
         $job['run_scope']=$meta['run_scope'] ?? 'all';
         $job['has_run']=isset($meta['run_scope'])||!empty($meta['import_started']);
         $job['run_progress']=null;
@@ -687,7 +722,7 @@ class ImportService
             foreach ($this->db->rows("SELECT JSON_UNQUOTE(JSON_EXTRACT(payload,'$.action')) AS action,COUNT(*) AS qty FROM ".$this->db->table('listingbridge_rows').' WHERE job_id='.$this->db->q($id)." AND status IN ('creating','incomplete','import_error') GROUP BY action") as $pending) { if (isset($job['runnable'][$pending['action']])) { $job['runnable'][$pending['action']]+=(int)$pending['qty']; } }
         }
         $job['runnable']['all']=$job['runnable']['create']+$job['runnable']['update'];
-        $job['actions']=['repeat'=>empty($job['settings']['zero_retention'])&&in_array($job['status'],['validated','finished','finished_errors','importing'],true),'publish'=>false,'rollback'=>false];
+        $job['actions']=['repeat'=>RetentionPolicy::mode($job['settings'])!=='immediate'&&in_array($job['status'],['validated','finished','finished_errors','importing'],true),'publish'=>false,'rollback'=>false];
         if(in_array($job['status'],['validated','finished','finished_errors'],true)){
             $job['actions']['publish']=(bool)$this->db->value('SELECT COUNT(*) FROM '.$this->db->table('listingbridge_rows').' WHERE job_id='.$this->db->q($id)." AND article_id>0 AND status IN ('created','updated','action_error','incomplete','import_error','creating')");
             $job['actions']['rollback']=(bool)$this->db->value('SELECT COUNT(*) FROM '.$this->db->table('listingbridge_rows').' WHERE job_id='.$this->db->q($id)." AND article_id>0 AND status IN ('created','updated','action_error','incomplete','import_error','creating') AND (JSON_EXTRACT(payload,'$.undo.after') IS NOT NULL OR JSON_UNQUOTE(JSON_EXTRACT(payload,'$.action'))='create')");
@@ -759,7 +794,7 @@ class ImportService
         return $this->db->withLock(function() use($id,$revision,$save) {
             $job=$this->job($id);
             if ((int)$job['revision']!==$revision) { throw new \RuntimeException('Job changed. Refresh the status.',409); }
-            $settings=$job['settings'];$settings['save_job']=!empty($settings['zero_retention'])?false:$save;
+            $settings=$job['settings'];$settings['save_job']=RetentionPolicy::mode($settings)==='immediate'?false:$save;
             $this->update($id,['settings'=>$settings,'revision'=>$revision+1]);return $this->status($id);
         });
     }
@@ -794,13 +829,8 @@ class ImportService
     }
     public function setLanguage(string $language): array
     {
-        if (!in_array($language,['auto','ru-RU','en-GB','uk-UA'],true)) { throw new \RuntimeException('Unknown interface language.'); }
-        $extension=$this->db->row('SELECT extension_id,params FROM '.$this->db->table('extensions')." WHERE element='com_listingbridge' AND type='component'");
-        if (!$extension) { throw new \RuntimeException('Component not found.'); }
-        $params=json_decode($extension['params'] ?: '{}',true,64,JSON_THROW_ON_ERROR);$params['ui_language']=$language;
-        $this->db->update('extensions',['params'=>self::json($params)],'extension_id='.(int)$extension['extension_id']);
-        try { Factory::getCache('_system')->clean(); } catch (\Throwable $e) { }
-        return ['language'=>$language];
+        $settings=(new AppSettings($this->db))->save(['ui_language'=>$language]);
+        return ['language'=>$settings['language']];
     }
     public function categoryValues(string $id,int $column): array
     {
@@ -825,7 +855,7 @@ class ImportService
     }
     private function canExportTransfer(array $job): bool
     {
-        return empty($job['settings']['zero_retention'])&&in_array($job['status'],['validated','finished','finished_errors'],true)
+        return RetentionPolicy::mode($job['settings'])!=='immediate'&&in_array($job['status'],['validated','finished','finished_errors'],true)
             &&!empty($job['headers'])&&(isset($job['settings']['field_mapping'])||!empty($job['settings']['mapping']));
     }
 

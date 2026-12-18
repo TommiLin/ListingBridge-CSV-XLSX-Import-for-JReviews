@@ -11,7 +11,7 @@ class SetupDatabase extends Database{public array $params=[];public bool $failNe
 function setupCheck($value,$message){if(!$value)throw new RuntimeException($message);}
 $db=new SetupDatabase;\Joomla\CMS\Factory::$database=$db;$db->params=['storage_path'=>$root.'/old','setup_completed'=>false,'log_level'=>'maximum','other'=>'keep'];$id=str_repeat('a',32);file_put_contents($root.'/old/'.$id.'.csv',"title\nPrivate source\n");file_put_contents($root.'/old/listingbridge-debug.jsonl',"{\"private\":\"value\"}\n");$setup=new StorageSetup($db,7);
 try{
- $state=$setup->begin(['mode'=>'internal','encrypt'=>true,'zero'=>true,'days'=>7]);setupCheck($state['phase']==='probe'&&str_contains(str_replace('\\','/',$state['path']),'/_storage/vault-')&&str_contains($state['url'],'https://fixture.invalid/site/administrator/'),'Random internal vault and browser-facing probe URL');$token=$state['token'];
+ $state=$setup->begin(['mode'=>'internal','encrypt'=>true,'retention_mode'=>'immediate','days'=>7]);setupCheck($state['phase']==='probe'&&str_contains(str_replace('\\','/',$state['path']),'/_storage/vault-')&&str_contains($state['url'],'https://fixture.invalid/site/administrator/'),'Random internal vault and browser-facing probe URL');$token=$state['token'];
  try{$setup->confirm($token,200,true,false);throw new LogicException('Readable storage accepted without acknowledgement');}catch(RuntimeException $expected){}setupCheck(is_file($state['path'].'/'.basename($state['url'])),'Failed probe remains present for a real retest');
  $state=$setup->confirm($token,403,false,false);setupCheck($db->params['setup_completed']===false,'Imports blocked while copying');$destination=$state['path'];
  for($i=0;$i<20&&$state['phase']!=='complete';$i++)$state=$setup->batch($token);

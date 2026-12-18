@@ -16,9 +16,15 @@ try{
  $missing='https://example.invalid/missing.png';$missingZipId=bin2hex(random_bytes(16));$missingZip=PrivateFiles::path($missingZipId,'zip');
  $missingManifest=['filename'=>'source.csv','format'=>'csv','sheet'=>0,'headers'=>['title','logo'],'settings'=>['mapping'=>['0'=>'title','1'=>'media_jr_logo'],'field_mapping'=>['title'=>0,'media_jr_logo'=>1],'defaults'=>[],'category_map'=>[]],'categories'=>[],'sha256'=>hash_file('sha256',$source),'media_warnings'=>[['reference'=>$missing,'message'=>'No downloaded copy is available.']]];
  TransferPackage::write($missingZip,$source,$missingManifest,[]);$missingRestored=TransferPackage::unpack($missingZip,bin2hex(random_bytes(16)),fn($package)=>$package['settings']);
- check(isset($missingRestored['settings']['transfer_missing_media'][$missing]),'Transfer records media references with no packaged copy');
+ check($missingRestored['settings']['transfer_media_only']===true && $missingRestored['settings']['media_bundle_map']===[],'Transfer uses only the verified archive index');
  $missingRow=RowPlanner::mappedValues(['Example',$missing],$missingRestored['settings']);check(($missingRow['title']??'')==='Example'&&!isset($missingRow['media_jr_logo']),'Unavailable transfer image is omitted from mapped row while other fields remain');
- check(RowPlanner::mappedValues(['Example','https://example.invalid/present.png'],$missingRestored['settings'])['media_jr_logo']==='https://example.invalid/present.png','Unlisted media reference remains subject to normal validation');
+ check(!isset(RowPlanner::mappedValues(['Example','https://example.invalid/present.png'],$missingRestored['settings'])['media_jr_logo']),'Unbundled references are absent even without a warning');
+ $mixed=['transfer_media_only'=>true,'media_bundle_map'=>[$references[0]=>'logo.png'],'field_mapping'=>['media_jr_gallery'=>0]];
+ $gallery=RowPlanner::mappedValues([json_encode($references)],$mixed,true);
+ check(json_decode($gallery['media_jr_gallery'],true)===[$references[0]],'Mixed galleries keep only bundled images');
+ $ordinary=['field_mapping'=>['media_jr_logo'=>0]];
+ check(RowPlanner::mappedValues([$missing],$ordinary)['media_jr_logo']===$missing,'Ordinary imports retain their existing media behavior');
+ check(!isset(RowPlanner::mappedValues([$missing],$mixed,true)['media_jr_gallery']),'Missing images are never turned into explicit clears');
  @unlink($missingZip);
  $planned=(new MediaPlanner($db))->plan(['media_jr_gallery'=>json_encode($references)],0,'keep','default',false,'','upload',$destination,$map);check(count($planned)===2&&isset($planned[0]['local'])&&$planned[0]['original_url']===$references[0],'Original spreadsheet URLs resolve to packaged files without HTTP');
  check($planned[0]['url']===$references[0],'Bundled remote media preserves its original import identity');

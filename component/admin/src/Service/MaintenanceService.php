@@ -13,8 +13,9 @@ class MaintenanceService
     }
     public function run(string $mode='garbage',bool $confirmed=false):array
     {
-        if(!(new AppSettings($this->db))->get()['setup_completed'])return ['jobs'=>0,'rows'=>0,'files'=>0,'bytes'=>0,'more'=>false];
-        $retention=(new AppSettings($this->db))->get()['retention_days']*86400;
+        $settings=(new AppSettings($this->db))->get();
+        if(!$settings['setup_completed'])return ['jobs'=>0,'rows'=>0,'files'=>0,'bytes'=>0,'more'=>false];
+        $retention=RetentionPolicy::seconds($settings['retention_mode'],$settings['retention_days']);
         if(!in_array($mode,['garbage','jobs','all'],true))throw new \RuntimeException('Invalid cleanup mode.',400);
         if($mode!=='garbage'&&!$confirmed)throw new \RuntimeException('Explicit cleanup confirmation is required.',400);
         return $this->db->withLock(function()use($mode,$retention){
@@ -33,9 +34,23 @@ class MaintenanceService
                 if($mode==='garbage'&&$this->user!==0&&(int)$job['user_id']!==$this->user)continue;
                 if(!in_array($job['status'],['archived','cancelled'],true)&&($job['meta']['transfer_bundle']['active_until']??0)>time())continue;
                 $expired=$job['status']==='uploading'&&strtotime($job['modified'].' UTC')<time()-$retention;
-                $eligible=($job['status']==='finished_errors'&&!empty($job['settings']['zero_retention']))||in_array($job['status'],['archived','cancelled'],true)||$expired||($job['status']==='finished'&&empty($job['settings']['save_job'])&&empty($job['settings']['keep_rollback']));
-                if($this->user===0&&$job['status']==='finished'&&strtotime($job['modified'].' UTC')>time()-$retention)continue;
+                // Startup housekeeping may sweep legacy completed jobs without retention metadata at once;
+                // scheduled cleanup always applies the grace lifetime to fresh completed jobs.
+                $legacyFinished=$this->user!==0&&$job['status']==='finished'&&!isset($job['settings']['retention_mode'])&&empty($job['settings']['zero_retention'])&&!array_key_exists('retention_days',$job['settings'])&&empty($job['settings']['default_keep_job'])&&empty($job['settings']['default_keep_rollback'])&&empty($job['settings']['save_job'])&&empty($job['settings']['keep_rollback'])&&empty($job['meta']['transfer_bundle']['active_until']);
+                $eligible=in_array($job['status'],['archived','cancelled'],true)||$expired||$legacyFinished||RetentionPolicy::expired($job,time(),(int)($retention/86400));
                 if(!$eligible||($job['status']==='archived'&&isset($protected[$id])&&!empty($job['meta']['housekeeping_complete'])))continue;
+                if($job['status']==='finished_errors'&&$mode==='garbage'){
+                    // Keep recovery records for writes that may have partially reached Joomla.
+                    $partial=(int)$this->db->value('SELECT COUNT(*) FROM '.$this->db->table('listingbridge_rows').' WHERE job_id='.$this->db->q($id)
+                        ." AND status IN ('creating','incomplete','import_error') AND (article_id>0 OR JSON_UNQUOTE(JSON_EXTRACT(payload,'$.update_started'))='true')");
+                    if($partial)continue;
+                }
+                if(in_array($job['status'],['finished','finished_errors'],true)){
+                    // Prevent a second tab from resuming or rolling back a partly cleaned job.
+                    $job['settings']['cleanup_finalized']=true;
+                    $this->db->update('listingbridge_jobs',['status'=>'archived','settings'=>ImportService::json($job['settings'])],'id='.$this->db->q($id));
+                    $job['status']='archived';
+                }
                 $rows=$this->db->rows('SELECT id FROM '.$this->db->table('listingbridge_rows').' WHERE job_id='.$this->db->q($id).' ORDER BY id LIMIT 100');
                 foreach($rows as $row){$this->db->exec('DELETE FROM '.$this->db->table('listingbridge_rows').' WHERE id='.(int)$row['id'].' AND job_id='.$this->db->q($id));$report['rows']++;}
                 if(count($rows)===100){$report['more']=true;return $report;}

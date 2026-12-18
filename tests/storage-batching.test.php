@@ -17,9 +17,11 @@ try{
  $source=makeVault(FILES);$db=new BatchDatabase;\Joomla\CMS\Factory::$database=$db;$db->params=['storage_path'=>$source,'storage_mode'=>'internal','encrypt_storage'=>false,'setup_completed'=>true,'retention_days'=>1,'log_level'=>'maximum'];$setup=new StorageSetup($db,7);
 
  // 1. Changing only retention options moves nothing and keeps the working vault.
- $saved=$setup->begin(['mode'=>'internal','encrypt'=>false,'zero'=>true,'days'=>5]);
+ $saved=$setup->begin(['mode'=>'internal','encrypt'=>false,'retention_mode'=>'immediate','days'=>5]);
  batchCheck($saved['phase']==='complete'&&!empty($saved['unchanged']),'Unchanged location finishes at once');
  batchCheck($db->params['zero_retention']===true&&$db->params['retention_days']===5&&$db->params['log_level']==='normal','Retention options saved and zero retention limits logging');
+ $minimal=$setup->begin(['mode'=>'internal','encrypt'=>false,'retention_mode'=>'minimal','days'=>7]);
+ batchCheck($minimal['phase']==='complete'&&$db->params['retention_mode']==='minimal'&&!$db->params['zero_retention'],'Minimal retention is saved without immediate cleanup');
  batchCheck(count(glob($source.'/*.media/*'))===FILES,'No file was touched');
 
  // 2. A real migration uses few requests, writes progress once per batch and flushes the cache only on phase changes.
