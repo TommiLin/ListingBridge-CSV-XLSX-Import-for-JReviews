@@ -6,6 +6,9 @@ class PurgeService
 {
     private static bool $context=false;
     public const PHRASE='DELETE ALL JREVIEWS';
+    /** Listings removed per request (tests may lower it) and the soft time budget of one request in seconds. */
+    public static int $batchSize=40;
+    private const TIME_BUDGET=4.0;
     public function __construct(private Database $db,private int $actor,private ?PurgeGateway $gateway=null){$this->gateway??=new PurgeGateway($db);}
     private static function activePath():string{return PrivateFiles::directory().'/listingbridge-purge-active.json';}
     private function path():string{return PrivateFiles::rawPath(substr(hash('sha256','purge-'.$this->actor),0,32),'purge.json');}
@@ -91,10 +94,13 @@ class PurgeService
         return $this->locked(function()use($token){
             $state=$this->load($token);if($state['phase']==='complete'){$active=self::read(self::activePath());if($active&&hash_equals($active['token'],$token)&&!@EncryptedFiles::remove(self::activePath()))throw new \RuntimeException('Could not release the import barrier.');return $this->publicState($state);}
             $active=self::read(self::activePath());if($state['phase']!=='running'||!$active||!hash_equals($active['token'],$token))throw new \RuntimeException('Cleanup is not active.',409);
-            unset($state['error']);$started=microtime(true);$operations=0;
+            unset($state['error']);$started=microtime(true);$handled=0;
             try{
                 $this->db->update('listingbridge_jobs',['status'=>'archived','modified'=>gmdate('Y-m-d H:i:s')],"status<>'archived'");
-                while($state['done']<count($state['ids'])&&$operations<5&&microtime(true)-$started<4){$id=(int)$state['ids'][$state['done']];$this->gateway->remove($id);$state['done']++;$operations++;$state['updated']=time();self::save($this->path(),$state);DebugLog::write('purge.listing',['actor'=>$this->actor,'done'=>$state['done']]);}
+                // Many listings per request within a time budget; progress is stored once per batch (the state holds every id,
+                // so saving after each listing made large cleanups quadratic). A failure still saves the completed part.
+                while($state['done']<count($state['ids'])&&$handled<max(1,self::$batchSize)&&microtime(true)-$started<self::TIME_BUDGET){$this->gateway->remove((int)$state['ids'][$state['done']]);$state['done']++;$handled++;}
+                if($handled){$state['updated']=time();self::save($this->path(),$state);DebugLog::write('purge.listing',['actor'=>$this->actor,'done'=>$state['done'],'batch'=>$handled]);}
                 if($state['done']===count($state['ids'])){
                     foreach($this->db->rows('SELECT id FROM '.$this->db->table('listingbridge_jobs').' ORDER BY id LIMIT 10') as $job){$files=PrivateFiles::purge($job['id']);if(!empty($files['pending']))break;if($files['errors'])throw new \RuntimeException(implode('; ',$files['errors']));foreach(['rows','keys'] as $table)$this->db->exec('DELETE FROM '.$this->db->table('listingbridge_'.$table).' WHERE job_id='.$this->db->q($job['id']));$this->db->exec('DELETE FROM '.$this->db->table('listingbridge_jobs').' WHERE id='.$this->db->q($job['id']));$state['jobs_done']++;self::save($this->path(),$state);if(microtime(true)-$started>=4)break;}
                     if(!(int)$this->db->value('SELECT COUNT(*) FROM '.$this->db->table('listingbridge_jobs'))){$this->db->exec('DELETE FROM '.$this->db->table('listingbridge_rows'));$this->db->exec('DELETE FROM '.$this->db->table('listingbridge_keys'));$state['phase']='complete';$state['ids']=[];self::save($this->path(),$state);if(!@EncryptedFiles::remove(self::activePath())&&is_file(self::activePath()))throw new \RuntimeException('Could not release the import barrier.');}

@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='utf-8'?>
+<updates>
+  <update>
+    <name>ListingBridge Tests</name>
+    <description>Stable release</description>
+    <element>com_listingbridgetests</element>
+    <type>component</type>
+    <client>administrator</client>
+    <version>1.0.10</version>
+    <infourl>https://github.com/TommiLin/ListingBridge-CSV-XLSX-Import-for-JReviews/releases/tag/v1.0.10</infourl>
+    <downloads>
+      <downloadurl type="full" format="zip">https://github.com/TommiLin/ListingBridge-CSV-XLSX-Import-for-JReviews/releases/download/v1.0.10/listingbridgetests-1.0.10.zip</downloadurl>
+    </downloads>
+    <tags>
+      <tag>stable</tag>
+    </tags>
+    <targetplatform name="joomla" version="(5|6)\..*" />
+    <php_minimum>8.1.0</php_minimum>
+    <sha256>6911b74b44b50ca6620a100888d20de6f7993c64ab711d407049b9e6ea66a400</sha256>
+  </update>
+</updates>
