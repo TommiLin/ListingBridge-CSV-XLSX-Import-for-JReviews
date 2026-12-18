@@ -1,16 +1,16 @@
-ListingBridge 1.0.11
+ListingBridge 1.0.12
 CSV & XLSX Import for JReviews
 
 INSTALLATION AND IDENTITY MIGRATION
-Install listingbridge-1.0.11.zip in Joomla 5/6 through Extensions > Install.
+Install listingbridge-1.0.12.zip in Joomla 5/6 through Extensions > Install.
 Do not uninstall the existing importer first. The active extension identity is
 com_listingbridge; database tables, namespace and media use ListingBridge names.
 The installer migrates the former component's job tables and parameters, hides its
 menu and disables its extension. Conflicting nonempty target tables stop migration
 without overwriting either copy. Legacy markers are read only for compatibility.
-The separate listingbridge-legacy-update-1.0.11.zip bridges the old Joomla update
+The separate listingbridge-legacy-update-1.0.12.zip bridges the old Joomla update
 channel to the renamed component. Use the ordinary installer for manual upgrades.
-An installed com_listingbridge 1.0.10, 1.0.9 or 1.0.8 receives 1.0.11 as an ordinary Joomla update; manual
+An installed com_listingbridge 1.0.10, 1.0.9 or 1.0.8 receives 1.0.12 as an ordinary Joomla update; manual
 installation also works. Back up the database and files first.
 ListingBridge Tests is an optional separate English-only administrator component.
 

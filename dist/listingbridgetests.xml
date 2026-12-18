@@ -6,16 +6,16 @@
     <element>com_listingbridgetests</element>
     <type>component</type>
     <client>administrator</client>
-    <version>1.0.11</version>
-    <infourl>https://github.com/TommiLin/ListingBridge-CSV-XLSX-Import-for-JReviews/releases/tag/v1.0.11</infourl>
+    <version>1.0.12</version>
+    <infourl>https://github.com/TommiLin/ListingBridge-CSV-XLSX-Import-for-JReviews/releases/tag/v1.0.12</infourl>
     <downloads>
-      <downloadurl type="full" format="zip">https://github.com/TommiLin/ListingBridge-CSV-XLSX-Import-for-JReviews/releases/download/v1.0.11/listingbridgetests-1.0.11.zip</downloadurl>
+      <downloadurl type="full" format="zip">https://github.com/TommiLin/ListingBridge-CSV-XLSX-Import-for-JReviews/releases/download/v1.0.12/listingbridgetests-1.0.12.zip</downloadurl>
     </downloads>
     <tags>
       <tag>stable</tag>
     </tags>
     <targetplatform name="joomla" version="(5|6)\..*" />
     <php_minimum>8.1.0</php_minimum>
-    <sha256>7ebbf88a7e363059aa205526a7d2c717d60238e294d1d7adc957b909c28476c8</sha256>
+    <sha256>5e9b3dc8736df06338661d5522dbdaf5a3c9404c4fa27d5b614770e1be77d4ce</sha256>
   </update>
 </updates>
