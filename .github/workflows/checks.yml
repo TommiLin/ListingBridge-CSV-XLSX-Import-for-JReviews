@@ -115,6 +115,8 @@ jobs:
           php tests/retention-policy.test.php
           php tests/settings-save.test.php
           php tests/transfer-bundled-only.test.php
+          php tests/storage-setup-guards.test.php
+          php tests/retention-maintenance.test.php
 
       - name: JavaScript syntax and regression tests
 
@@ -137,6 +139,7 @@ jobs:
           node tests/transfer-ui.test.cjs
           node tests/storage-inplace.test.cjs
           node tests/minimal-cleanup-response.test.cjs
+          node tests/settings-ui.test.cjs
 
 
       - name: Build installer packages and update feeds

@@ -1,16 +1,16 @@
-ListingBridge 1.0.10
+ListingBridge 1.0.11
 CSV & XLSX Import for JReviews
 
 INSTALLATION AND IDENTITY MIGRATION
-Install listingbridge-1.0.10.zip in Joomla 5/6 through Extensions > Install.
+Install listingbridge-1.0.11.zip in Joomla 5/6 through Extensions > Install.
 Do not uninstall the existing importer first. The active extension identity is
 com_listingbridge; database tables, namespace and media use ListingBridge names.
 The installer migrates the former component's job tables and parameters, hides its
 menu and disables its extension. Conflicting nonempty target tables stop migration
 without overwriting either copy. Legacy markers are read only for compatibility.
-The separate listingbridge-legacy-update-1.0.10.zip bridges the old Joomla update
+The separate listingbridge-legacy-update-1.0.11.zip bridges the old Joomla update
 channel to the renamed component. Use the ordinary installer for manual upgrades.
-An installed com_listingbridge 1.0.9 or 1.0.8 receives 1.0.10 as an ordinary Joomla update; manual
+An installed com_listingbridge 1.0.10, 1.0.9 or 1.0.8 receives 1.0.11 as an ordinary Joomla update; manual
 installation also works. Back up the database and files first.
 ListingBridge Tests is an optional separate English-only administrator component.
 
@@ -43,15 +43,22 @@ site-specific abandoned temporary files older than 24 hours are swept in batches
 Encryption does not replace server access controls or secure backups.
 
 RETENTION AND CLEANUP
-Storage setup configures retention days and defaults for keeping jobs, rollback
-snapshots and unpublished-media removal. Saving history/rollback and deleting
-unpublished media require explicit choices unless changed in setup defaults.
-Minimal retention discards source files after parsing and automatically cleans
-successful completed jobs. Failed jobs remain available for inspection until
-cleanup or the next startup. Transfer/repeat require retained source files.
+Settings has five tabs: General, Storage, Retention & cleanup, Diagnostics and
+Danger zone. General, Storage and Retention save explicitly with one Save
+changes button; immediate cleanup, log download/reset and Danger zone stay
+visually separate. Retention uses three radio cards: Minimal (24 hours),
+Immediate (cleanup right after a successful import) and Extended (1-30 days).
+Extended preferences (days, keep jobs, keep rollback) are stored in every mode
+and apply only in Extended. Legacy zero_retention, custom retention_days and
+keep defaults migrate automatically on first read.
+Minimal keeps successful completed jobs for 24 hours and discards source files
+after parsing; Immediate removes them at once and disables saving history;
+Extended applies the configured day limit. Failed jobs remain available for
+inspection until cleanup or the next startup. Transfer/repeat require retained
+source files.
 Logging supports Off, Normal, Maximum and Progressive. Normal and Maximum clear
 current-job logs at final cleanup; Progressive explicitly retains detailed logs
-and warns about growth. Minimal retention permits Off or Normal only.
+and warns about growth. Immediate retention permits Off or Normal only.
 Settings shows logical storage bytes and record counts and offers garbage, jobs
 and all importer-data cleanup. These do not mean imported articles are deleted.
 The separately confirmed Danger zone deletes JReviews cards and dependencies;

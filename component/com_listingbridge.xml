@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <extension type="component" method="upgrade">
   <name>COM_LISTINGBRIDGE</name><author>ListingBridge</author><creationDate>December 2026</creationDate>
-  <version>1.0.10</version><description>COM_LISTINGBRIDGE_DESCRIPTION</description>
+  <version>1.0.11</version><description>COM_LISTINGBRIDGE_DESCRIPTION</description>
   <license>GNU General Public License version 3 or later</license>
   <namespace path="src">ListingBridge\Component\Listingbridge</namespace>
   <scriptfile>script.php</scriptfile>

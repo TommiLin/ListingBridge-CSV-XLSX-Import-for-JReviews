@@ -38,4 +38,15 @@ checkDebug($legacySettings->get()['retention_mode']==='extended','Legacy keep jo
 $legacy=new SettingsDatabase;$legacy->record['params']=json_encode(['other'=>'kept']);
 $legacySettings=new \ListingBridge\Component\Listingbridge\Administrator\Service\AppSettings($legacy);
 checkDebug($legacySettings->get()['retention_mode']==='minimal','Default legacy migrates to Minimal');
+$legacy=new SettingsDatabase;$legacy->record['params']=json_encode(['debug_mode'=>true,'other'=>'kept']);
+$legacySettings=new \ListingBridge\Component\Listingbridge\Administrator\Service\AppSettings($legacy);
+$migratedDebug=$legacySettings->get();
+checkDebug($migratedDebug['log_level']==='maximum'&&$migratedDebug['debug']===true&&$migratedDebug['retention_mode']==='minimal','Legacy debug_mode migrates to maximum logging and default retention');
+$saved=$legacySettings->save(['update_checks'=>'false','default_remove_media'=>'0','retention_days'=>'7','retention_mode'=>'extended']);
+checkDebug($saved['update_checks']===false&&$saved['default_remove_media']===false&&$saved['retention_days']===7,'String booleans and numeric strings are validated and normalized');
+$saved=$legacySettings->updateChecks(false);checkDebug($saved['update_checks']===false&&$saved['log_level']==='maximum'&&$saved['retention_mode']==='extended','Legacy updateChecks helper preserves other settings');
+$saved=$legacySettings->debug(false);checkDebug($saved['log_level']==='normal'&&$saved['debug']===false&&$saved['retention_mode']==='extended','Legacy debug helper toggles only logging level');
+$saved=$legacySettings->debug(true);checkDebug($saved['log_level']==='maximum'&&$saved['debug']===true,'Legacy debug helper enables maximum logging');
+$saved=$legacySettings->save(['retention_mode'=>'immediate','log_level'=>'off']);
+checkDebug($saved['retention_mode']==='immediate'&&$saved['log_level']==='off'&&$saved['debug']===false,'Combined save permits Off logging in Immediate');
 echo "PASS: atomic settings save, one-time legacy retention migration, hidden preference preservation and validation\n";

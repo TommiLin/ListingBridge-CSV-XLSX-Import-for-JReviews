@@ -1,3 +1,44 @@
+# ListingBridge 1.0.11
+
+Reworked Settings and retention controls.
+
+- The Settings dialog now has five tabs: General, Storage, Retention & cleanup,
+  Diagnostics and Danger zone. General, Storage and Retention share one explicit
+  Save changes button (disabled while clean), an unsaved-changes indicator, a
+  discard confirmation and a transient "Settings saved" status. Long-running
+  cleanup, log download/reset and the destructive Danger zone are visually
+  separated from saved forms.
+- Retention is chosen with three radio cards: Minimal (24 hours), Immediate
+  (cleanup after each successful import) and Extended (1-30 days). Extended
+  preferences (days, keep jobs, keep rollback, remove unpublished media) are
+  stored in every mode and apply only in Extended. Legacy zero_retention,
+  custom retention_days and keep-job/rollback defaults migrate once on first
+  read, and unrelated Joomla parameters are preserved.
+- Saving General, Retention or Diagnostics sends one validated atomic
+  `savesettings` request; unknown fields and invalid values reject the whole
+  save. `Storage` shows the current vault and protection status, previews a
+  migration before changing folder/mode/encryption, and saves changes in place
+  without moving files when the destination is unchanged. Legacy settings
+  actions remain available for compatibility.
+- Logging restrictions are visible before saving: Immediate retention permits
+  only Off or Normal logging, and switching to Immediate downgrades detailed
+  logging. Diagnostics keeps log download/reset and shows the active policy.
+- Radio buttons no longer inherit text-input styling, checkboxes use one custom
+  style across the component (including the ID-mapping confirmation and import
+  options), the cleanup scope select takes the full row width, and keyboard
+  focus stays visible without a frame after mouse clicks. Dialog layout,
+  five-tab navigation and fixed footer were checked on desktop, 390px and
+  320px widths in light/dark themes.
+- Expanded regression coverage: the optional ListingBridge Tests component now
+  runs 33 tests (including a Settings group for retention resolution, deadlines,
+  legacy normalization, atomic saves, hidden preferences and storage options).
+  New PHP/Node/browser checks cover settings UI state, storage guards
+  (in-place save, path/retention validation, encryption acknowledgement,
+  committed cleanup stop), retention-driven housekeeping, the new settings
+  dialog and update-notification save flow.
+
+Back up the database, storage and Joomla site secret before upgrading.
+
 # ListingBridge 1.0.10
 
 Faster Danger zone cleanup.
