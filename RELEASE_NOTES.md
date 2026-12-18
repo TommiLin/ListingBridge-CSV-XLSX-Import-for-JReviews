@@ -1,5 +1,19 @@
-# ListingBridge 1.0.9
+# ListingBridge 1.0.10
 
+Faster Danger zone cleanup.
+
+- Cleanup removes as many listings per request as fit a 4 second budget (up to 40) instead of a fixed five,
+  so large cleanups need a fraction of the requests.
+- Progress is saved once per batch instead of after every listing. The saved state lists every listing,
+  so per-listing saves made big cleanups slower and slower. A failure still keeps the finished part and
+  names the failing article; a retry resumes without repeating anything.
+- The Joomla article model, the JReviews dependency check and the table list are prepared once per request
+  instead of once per listing.
+- The deletion itself still goes through Joomla and JReviews for every listing, so its time is unchanged.
+
+Back up the database, storage and Joomla site secret before running a cleanup.
+
+## 1.0.9
 Fixes the slow storage settings save and calms the Settings dialog.
 
 - Saving retention or other options without changing the storage folder, mode or encryption

@@ -5,22 +5,32 @@ use Joomla\CMS\Factory;
 /** Scoped native JReviews dependency removal followed by Joomla's article lifecycle. */
 class PurgeGateway
 {
+    private bool $checked=false;private $model=null;private ?array $tables=null;
     public function __construct(private Database $db){}
     public function check():void
     {
+        if($this->checked)return; // The dependency API cannot change within one request.
         (new JReviewsMediaAdapter)->boot();
         if(!class_exists(\JReviews\App\Models\Listing::class))throw new \RuntimeException('Native JReviews listing model is unavailable.');
         $listing=new \JReviews\App\Models\Listing;
         foreach(['media','comments','ratings','field_data','aggregates','favorites','inquiries','abuse_reports'] as $method)if(!method_exists($listing,$method))throw new \RuntimeException('Unsupported JReviews dependency API: '.$method);
+        $this->checked=true;
+    }
+    /** One Joomla article model per request instead of one per listing. */
+    private function articleModel()
+    {
+        if($this->model)return $this->model;
+        $model=Factory::getApplication()->bootComponent('com_content')->getMVCFactory()->createModel('Article','Administrator',['ignore_request'=>true]);
+        if(!$model)throw new \RuntimeException('Native Joomla article model is unavailable.');
+        if(method_exists($model,'setCurrentUser'))$model->setCurrentUser(Factory::getApplication()->getIdentity());
+        return $this->model=$model;
     }
     public function remove(int $id):void
     {
         $this->check();
         $article=$this->db->row('SELECT * FROM '.$this->db->table('content').' WHERE id='.$id);
         if($article&&!empty($article['checked_out'])&&(int)$article['checked_out']!==(int)Factory::getApplication()->getIdentity()->id)throw new \RuntimeException('Article #'.$id.' is checked out by another user.');
-        $model=Factory::getApplication()->bootComponent('com_content')->getMVCFactory()->createModel('Article','Administrator',['ignore_request'=>true]);
-        if(!$model)throw new \RuntimeException('Native Joomla article model is unavailable.');
-        if(method_exists($model,'setCurrentUser'))$model->setCurrentUser(Factory::getApplication()->getIdentity());
+        $model=$this->articleModel();
         if($article&&(int)$article['state']!==-2){$ids=[$id];if(!$model->publish($ids,-2))throw new \RuntimeException((string)$model->getError()?:'Joomla could not trash article #'.$id);}
         $listing=\JReviews\App\Models\Listing::query()->withoutGlobalScopes()->find($id);
         if(!$listing){$listing=new \JReviews\App\Models\Listing;$listing->forceFill(['id'=>$id]);}
@@ -55,7 +65,8 @@ class PurgeGateway
     }
     private function removeJoomlaOrphans(int $id):void
     {
-        $tables=$this->db->driver->getTableList();$available=fn($table)=>in_array($this->db->driver->getPrefix().$table,$tables,true);
+        $tables=$this->tables??=$this->db->driver->getTableList(); // SHOW TABLES once per request, not once per listing
+        $available=fn($table)=>in_array($this->db->driver->getPrefix().$table,$tables,true);
         $rules=[
             'content_frontpage'=>'content_id='.$id,
             'workflow_associations'=>"item_id=$id AND extension='com_content.article'",

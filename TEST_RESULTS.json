@@ -1,6 +1,6 @@
 {
-  "version": "1.0.9",
-  "date": "2026-12-13",
+  "version": "1.0.10",
+  "date": "2026-12-16",
   "local_checks": [
     {
       "command": [
@@ -129,6 +129,14 @@
       ],
       "exit_code": 0,
       "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: purge preview, confirmation, expiry, scope changes, ownership, batching, failure recovery, import barrier, stop and preserved user/category/field/profile data\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
+    },
+    {
+      "command": [
+        "extension=sodium",
+        "tests/purge-batching.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: cleanup removes many listings per request, saves progress per batch, honours the batch size and resumes exactly after a failure\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
     },
     {
       "command": [

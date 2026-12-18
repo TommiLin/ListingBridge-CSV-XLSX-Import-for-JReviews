@@ -92,6 +92,7 @@ jobs:
           php tests/category-catalog.test.php
           php tests/category-assets.test.php
           php tests/purge.test.php
+          php tests/purge-batching.test.php
           php tests/purge-gateway.test.php
           php tests/maintenance.test.php
           php tests/storage.test.php
