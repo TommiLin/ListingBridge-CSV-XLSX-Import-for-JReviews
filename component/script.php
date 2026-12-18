@@ -5,17 +5,18 @@ class Com_ListingbridgeInstallerScript
 {
     private string $storagePath='';
     private string $previousStorage='';
+    private string $source='';
     private array $storageParams=[];
     public function preflight($type, $parent): bool
     {
         if ($type === 'uninstall') { return true; }
         if (PHP_VERSION_ID < 80100 || PHP_INT_SIZE<8 || !defined('JVERSION') || version_compare(JVERSION, '5.0', '<') || version_compare(JVERSION, '7.0', '>=')) {
-            throw new \RuntimeException('ListingBridge — CSV & XLSX Import for JReviews 1.0.10 requires Joomla 5 or 6 and PHP 8.1+.');
+            throw new \RuntimeException('ListingBridge — CSV & XLSX Import for JReviews 1.0.11 requires Joomla 5 or 6 and PHP 8.1+.');
         }
         if (!extension_loaded('mbstring')) { throw new \RuntimeException('PHP mbstring is required.'); }
         $db = \Joomla\CMS\Factory::getContainer()->get(\Joomla\Database\DatabaseInterface::class);
         if ($db->getServerType() !== 'mysql') { throw new \RuntimeException('This release supports MySQL/MariaDB only.'); }
-        $source=$parent->getParent()->getPath('source');$class='ListingBridge\\Component\\Listingbridge\\Administrator\\Service\\StorageLocation';
+        $source=$parent->getParent()->getPath('source');$this->source=$source;$class='ListingBridge\\Component\\Listingbridge\\Administrator\\Service\\StorageLocation';
         if(!class_exists($class))require_once $source.'/admin/src/Service/StorageLocation.php';
         require_once $source.'/admin/src/Service/LegacyMigration.php';
         $legacy=\ListingBridge\Component\Listingbridge\Administrator\Service\LegacyMigration::parameters($db);
@@ -43,6 +44,9 @@ class Com_ListingbridgeInstallerScript
         \ListingBridge\Component\Listingbridge\Administrator\Service\StorageLocation::migrate($this->storagePath,\ListingBridge\Component\Listingbridge\Administrator\Service\StorageLocation::legacy());
         }
         $params=array_replace(\ListingBridge\Component\Listingbridge\Administrator\Service\LegacyMigration::parameters($db),json_decode($row['params']?:'{}',true)?:[]);$params=array_replace($params,$this->storageParams);
+        $source=$this->source!==''?$this->source:__DIR__;
+        if(!class_exists(\ListingBridge\Component\Listingbridge\Administrator\Service\RetentionPolicy::class))require_once $source.'/admin/src/Service/RetentionPolicy.php';
+        \ListingBridge\Component\Listingbridge\Administrator\Service\RetentionPolicy::normalize($params);
         $record=(object)['extension_id'=>(int)$row['extension_id'],'params'=>json_encode($params,JSON_THROW_ON_ERROR)];$db->updateObject('#__extensions',$record,'extension_id');
 
         }finally{$db->setQuery('SELECT RELEASE_LOCK('.$db->quote($storageLock).')')->loadResult();}

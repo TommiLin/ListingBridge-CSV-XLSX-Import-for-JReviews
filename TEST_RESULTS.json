@@ -1,6 +1,6 @@
 {
-  "version": "1.0.10",
-  "date": "2026-12-16",
+  "version": "1.0.11",
+  "date": "2026-12-18",
   "local_checks": [
     {
       "command": [
@@ -8,287 +8,294 @@
         "component/admin"
       ],
       "exit_code": 0,
-      "output": "[\n    {\n        \"name\": \"Installed importer\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_888248a967313764\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV mapping ignores empty values\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_ce57c6a82e02ff95\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV explicit clear\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_5ed91a016fd4f7ef\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV column mismatch rejected\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_25dc540f227444b2\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV formula export: =1+1\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_89b8ec4870c218e6\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV formula export: +cmd\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_9b7eb506efa95c6d\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV formula export: @SUM(A1)\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_9d9b25194615167a\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV formula export: -cmd\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_908b7da01a0bd348\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV formula export:   =1\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_6c351f5166ad5379\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV negative number retained\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_cca93939fd4db2dd\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV BOM, quotes, multiline and delimiter\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_7f00143239788023\",\n        \"duration\": 1\n    },\n    {\n        \"name\": \"CSV invalid UTF-8 rejected\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_0d61b1ae72e134ef\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Mapping migration from old profile\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_ccc6e44f1aa0736e\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Mapping skip fields\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_59463c0a2f8dc00e\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Mapping empty values preserved only when requested\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_815b1effecff9ff6\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Options JSON and escaped commas\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_e7c948380f4d113d\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Options reject JSON objects\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_aacad412ce98d941\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"XML DTD rejected\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_0305e0d804407539\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"XML entity rejected\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_a9a85ad286aa99ef\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"XML malformed input rejected\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_5d227ee00e564cf9\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"XLSX inline strings and sparse cells\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_d6d6c4ccc620e751\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"XLSX uncached formula rejected\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_f4692045a1a8127d\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"XLSX Excel date and leap-year bug\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_e9a99d972b60faaf\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"XLSX archive, shared strings and sheet extraction\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_27394b358bafee09\",\n        \"duration\": 2\n    },\n    {\n        \"name\": \"Private path rejects traversal\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_05a6e3eea62c4fa9\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Media stable numeric name\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_969a2cc7e8fe97aa\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Result filter statuses\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_e4cd10779f4b6756\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Release manifest identity and version\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_bea21006855e8cb8\",\n        \"duration\": 0\n    }\n]\n"
+      "output": "[\n    {\n        \"name\": \"Installed importer\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_888248a967313764\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV mapping ignores empty values\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_ce57c6a82e02ff95\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV explicit clear\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_5ed91a016fd4f7ef\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV column mismatch rejected\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_25dc540f227444b2\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV formula export: =1+1\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_89b8ec4870c218e6\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV formula export: +cmd\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_9b7eb506efa95c6d\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV formula export: @SUM(A1)\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_9d9b25194615167a\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV formula export: -cmd\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_908b7da01a0bd348\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV formula export:   =1\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_6c351f5166ad5379\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV negative number retained\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_cca93939fd4db2dd\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"CSV BOM, quotes, multiline and delimiter\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_7f00143239788023\",\n        \"duration\": 2\n    },\n    {\n        \"name\": \"CSV invalid UTF-8 rejected\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_0d61b1ae72e134ef\",\n        \"duration\": 1\n    },\n    {\n        \"name\": \"Mapping migration from old profile\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_ccc6e44f1aa0736e\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Mapping skip fields\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_59463c0a2f8dc00e\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Mapping empty values preserved only when requested\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_815b1effecff9ff6\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Options JSON and escaped commas\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_e7c948380f4d113d\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Options reject JSON objects\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_aacad412ce98d941\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"XML DTD rejected\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_0305e0d804407539\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"XML entity rejected\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_a9a85ad286aa99ef\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"XML malformed input rejected\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_5d227ee00e564cf9\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"XLSX inline strings and sparse cells\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_d6d6c4ccc620e751\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"XLSX uncached formula rejected\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_f4692045a1a8127d\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"XLSX Excel date and leap-year bug\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_e9a99d972b60faaf\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"XLSX archive, shared strings and sheet extraction\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_27394b358bafee09\",\n        \"duration\": 30\n    },\n    {\n        \"name\": \"Private path rejects traversal\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_05a6e3eea62c4fa9\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Media stable numeric name\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_969a2cc7e8fe97aa\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Result filter statuses\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_e4cd10779f4b6756\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Settings retention mode resolution\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_d4e47e47f3c9cf31\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Settings retention deadline and expiry\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_15e0c1571ec02860\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Settings legacy normalization and schema\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_1b4e81cda777ab5e\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Settings atomic save, validation and hidden preferences\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_11f8e4cab33eeea3\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Settings storage setup retention options\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_db03eac0d74e43a2\",\n        \"duration\": 0\n    },\n    {\n        \"name\": \"Release manifest identity and version\",\n        \"status\": \"PASS\",\n        \"message\": \"OK\",\n        \"id\": \"lb_bea21006855e8cb8\",\n        \"duration\": 1\n    }\n]"
     },
     {
       "command": [
-        "extension=sodium",
-        "tests/registry.test.php"
-      ],
-      "exit_code": 0,
-      "output": "PASS: registry and independent execution of all 28 tests\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
-    },
-    {
-      "command": [
-        "extension=sodium",
-        "tests/controller.test.php"
-      ],
-      "exit_code": 0,
-      "output": "PASS: AJAX permissions, POST, CSRF, unknown ID, missing importer, JSON and no-store\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
-    },
-    {
-      "command": [
-        "extension=sodium",
-        "tests/update-status.test.php"
-      ],
-      "exit_code": 0,
-      "output": "PASS: 15 release status cases\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
-    },
-    {
-      "command": [
-        "extension=sodium",
-        "tests/update-api.test.php"
-      ],
-      "exit_code": 0,
-      "output": "PASS: update API permissions, CSRF, POST, current/update/error, cache lifetimes and invalidation\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
-    },
-    {
-      "command": [
-        "extension=sodium",
-        "tests/update-link.test.php"
-      ],
-      "exit_code": 0,
-      "output": "PASS: native Joomla route, exact importer ID, separate test component, filter/pagination reset and fail-closed missing record\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
-    },
-    {
-      "command": [
-        "extension=sodium",
         "tests/asset-version.test.php"
       ],
       "exit_code": 0,
-      "output": "PASS: unchanged assets stable; changed contents invalidate cache with same release, size and timestamp; safe missing-file fallback\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
+      "output": "PASS: unchanged assets stable; changed contents invalidate cache with same release, size and timestamp; safe missing-file fallback"
     },
     {
       "command": [
-        "extension=sodium",
-        "tests/media-cleanup.test.php"
-      ],
-      "exit_code": 0,
-      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: native media deletion gates with model and storage fixtures (not live JReviews)\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
-    },
-    {
-      "command": [
-        "extension=sodium",
-        "tests/update-recovery.test.php"
-      ],
-      "exit_code": 0,
-      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: mapped-field conflict protection, unrelated changes, idempotence, pause/recheck/resume and no repeated completed writes\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
-    },
-    {
-      "command": [
-        "extension=sodium",
-        "tests/staging.test.php"
-      ],
-      "exit_code": 0,
-      "output": "PASS: 12 native-save staging, sentinel recovery, publication safety and category ACL checks (fixtures)\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
-    },
-    {
-      "command": [
-        "extension=sodium",
-        "tests/sheet-prepare.test.php"
-      ],
-      "exit_code": 0,
-      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: mapped-field conflict protection, unrelated changes, idempotence, pause/recheck/resume and no repeated completed writes\nPASS: actual multi-sheet XLSX waits for explicit selection, reads second sheet and preserves transfer sheet\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
-    },
-    {
-      "command": [
-        "extension=sodium",
-        "tests/debug-log.test.php"
-      ],
-      "exit_code": 0,
-      "output": "PASS: normal lifecycle, maximum details, redaction, completion clearing, progressive retention, download and reset\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
-    },
-    {
-      "command": [
-        "extension=sodium",
-        "tests/settings-api.test.php"
-      ],
-      "exit_code": 0,
-      "output": "PASS: update API permissions, CSRF, POST, current/update/error, cache lifetimes and invalidation\nPASS: all settings, debug export/reset and destructive purge endpoints require Super User, POST and CSRF\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
-    },
-    {
-      "command": [
-        "extension=sodium",
-        "tests/category-catalog.test.php"
-      ],
-      "exit_code": 0,
-      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: invalid ACL parents warn without disabling category metadata or field selection; native-write preflight remains enforced\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
-    },
-    {
-      "command": [
-        "extension=sodium",
         "tests/category-assets.test.php"
       ],
       "exit_code": 0,
-      "output": "PASS: 12 native-save staging, sentinel recovery, publication safety and category ACL checks (fixtures)\nPASS: shared parent 449, native-compatible existence checks, diagnostic detail, no ACL mutation and genuine missing-parent protection\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
+      "output": "PASS: 12 native-save staging, sentinel recovery, publication safety and category ACL checks (fixtures)\nPASS: shared parent 449, native-compatible existence checks, diagnostic detail, no ACL mutation and genuine missing-parent protection"
     },
     {
       "command": [
-        "extension=sodium",
-        "tests/purge.test.php"
+        "tests/category-catalog.test.php"
       ],
       "exit_code": 0,
-      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: purge preview, confirmation, expiry, scope changes, ownership, batching, failure recovery, import barrier, stop and preserved user/category/field/profile data\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: invalid ACL parents warn without disabling category metadata or field selection; native-write preflight remains enforced"
     },
     {
       "command": [
-        "extension=sodium",
-        "tests/purge-batching.test.php"
+        "tests/cleanup.test.php"
       ],
       "exit_code": 0,
-      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: cleanup removes many listings per request, saves progress per batch, honours the batch size and resumes exactly after a failure\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks"
     },
     {
       "command": [
-        "extension=sodium",
-        "tests/purge-gateway.test.php"
+        "tests/controller.test.php"
       ],
       "exit_code": 0,
-      "output": "PASS: 12 native-save staging, sentinel recovery, publication safety and category ACL checks (fixtures)\nPASS: scoped native purge lifecycle, media/review callbacks, all listing relations, exact asset cleanup and failure-before-dependencies (fixtures)\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
+      "output": "PASS: AJAX permissions, POST, CSRF, unknown ID, missing importer, JSON and no-store"
     },
     {
       "command": [
-        "extension=sodium",
-        "tests/maintenance.test.php"
+        "tests/debug-log.test.php"
       ],
       "exit_code": 0,
-      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: explicit cleanup scopes, confirmation, cross-owner job removal and preserved imported content\nPASS: startup cleanup removes archived/completed debris and expired uploads; preserves recovery, explicit retention, live repeat chains, foreign ownership and unknown files; bounded and resumable\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
+      "output": "PASS: normal lifecycle, maximum details, redaction, completion clearing, progressive retention, download and reset"
     },
     {
       "command": [
-        "extension=sodium",
-        "tests/storage.test.php"
-      ],
-      "exit_code": 0,
-      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: explicit cleanup scopes, confirmation, cross-owner job removal and preserved imported content\nPASS: startup cleanup removes archived/completed debris and expired uploads; preserves recovery, explicit retention, live repeat chains, foreign ownership and unknown files; bounded and resumable\nPASS: read-only storage groups, logical DB byte counts, scope and total\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
-    },
-    {
-      "command": [
-        "extension=sodium",
-        "tests/website-url.test.php"
-      ],
-      "exit_code": 0,
-      "output": "PASS: exact Wikipedia Unicode path and dnz_72 URLs, underscore subdomains, scheme-less links, query/fragment/port, unsafe URL rejection and configured website FILTER_VALIDATE_URL consistency\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
-    },
-    {
-      "command": [
-        "extension=sodium",
-        "tests/local-images.test.php"
-      ],
-      "exit_code": 0,
-      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: local server and private uploaded sources; Unicode names; traversal/missing-file protection; GD decoder; actual Joomla media gateway copy/retry; hash-change refusal; retained and batched cleanup\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
-    },
-    {
-      "command": [
-        "extension=sodium",
-        "tests/durable-storage.test.php"
-      ],
-      "exit_code": 0,
-      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: durable storage migration, verified copies, conflict preservation, dedicated in-site storage, HTTP access gates, protection files and bounded shared-lock waiting\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
-    },
-    {
-      "command": [
-        "extension=sodium",
-        "tests/transfer-media.test.php"
-      ],
-      "exit_code": 0,
-      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: media selection, no-network mode, nonblocking 404 warning and unchanged source\nPASS: bounded offline media preparation, resume, version-2 ZIP round trip, reference mapping, image integrity, corruption rejection and stale revision guard\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
-    },
-    {
-      "command": [
-        "extension=sodium",
-        "tests/transfer-repeat.test.php"
-      ],
-      "exit_code": 0,
-      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: prior transfer logo reuse requires matching source reference, checksum, attached media ID, native marker and filename; changed or missing media still updates.\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
-    },
-    {
-      "command": [
-        "extension=sodium",
-        "tests/scheduled-cleanup.test.php"
-      ],
-      "exit_code": 0,
-      "output": "PASS: scheduled cleanup covers all owners, bounded resumption, safe lock conflicts and controlled failure reporting\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
-    },
-    {
-      "command": [
-        "extension=sodium",
-        "tests/update-preferences.test.php"
-      ],
-      "exit_code": 0,
-      "output": "PASS: normal lifecycle, maximum details, redaction, completion clearing, progressive retention, download and reset\nPASS: persistent update-check preference, safe defaults, unrelated parameter preservation and restoring checks\nPASS: disabled checks survive reload with Joomla numeric/string boolean values\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
-    },
-    {
-      "command": [
-        "extension=sodium",
         "tests/diagnostic-errors.test.php"
       ],
       "exit_code": 0,
-      "output": "PASS: friendly infrastructure errors retain reference IDs and preserve actionable input errors\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
+      "output": "PASS: friendly infrastructure errors retain reference IDs and preserve actionable input errors"
     },
     {
       "command": [
-        "extension=sodium",
-        "tests/installer-services.test.php"
+        "tests/durable-storage.test.php"
       ],
       "exit_code": 0,
-      "output": "PASS: installer injects the database for plugin install/uninstall, persists private storage, installs bundled task plugin, registers daily cleanup once and preserves existing task/plugin choices (fixtures)\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: durable storage migration, verified copies, conflict preservation, dedicated in-site storage, HTTP access gates, protection files and bounded shared-lock waiting"
     },
     {
       "command": [
-        "extension=sodium",
-        "tests/i18n.test.php"
-      ],
-      "exit_code": 0,
-      "output": "PASS: Ukrainian auto/explicit selection, 757 dynamic messages, template coverage, placeholders, UTF-8 and vector icon; RU/EN preserved\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
-    },
-    {
-      "command": [
-        "extension=sodium",
         "tests/encrypted-storage.test.php"
       ],
       "exit_code": 0,
-      "output": "PASS: authenticated streaming storage, multi-chunk round trip, append, no plaintext at rest, temporary cleanup, tamper/truncation/wrong-key refusal, explicit decryption and deletion\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
+      "output": "PASS: authenticated streaming storage, multi-chunk round trip, append, no plaintext at rest, temporary cleanup, tamper/truncation/wrong-key refusal, explicit decryption and deletion"
     },
     {
       "command": [
-        "extension=sodium",
-        "tests/rollback.test.php"
+        "tests/i18n.test.php"
       ],
       "exit_code": 0,
-      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: permanent creation rollback, owned incomplete rows, retry checkpoint, ownership/review protection and native error propagation\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
+      "output": "PASS: Ukrainian auto/explicit selection, 787 dynamic messages, template coverage, placeholders, UTF-8 and vector icon; RU/EN preserved"
     },
     {
       "command": [
-        "extension=sodium",
-        "tests/storage-setup.test.php"
-      ],
-      "exit_code": 0,
-      "output": "PASS: internal browser probe/retest, encryption and zero-retention setup, bounded verified migration, original removal after commit, settings preservation, owner protection and safe stop\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
-    },
-    {
-      "command": [
-        "extension=sodium",
         "tests/identity-migration.test.php"
       ],
       "exit_code": 0,
-      "output": "PASS: exact legacy table migration, single rename plan, only empty-table disposal, conflict preservation, legacy menu disable and shared updater preservation\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
+      "output": "PASS: exact legacy table migration, single rename plan, only empty-table disposal, conflict preservation, legacy menu disable and shared updater preservation"
     },
     {
       "command": [
-        "extension=sodium",
-        "tests/zero-retention.test.php"
+        "tests/installer-services.test.php"
       ],
       "exit_code": 0,
-      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: actual encrypted CSV preparation, committed rows and immediate source disposal in minimal-retention mode\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
+      "output": "PASS: installer injects the database for plugin install/uninstall, persists private storage, installs bundled task plugin, registers daily cleanup once and preserves existing task/plugin choices (fixtures)"
     },
     {
       "command": [
-        "extension=sodium",
+        "tests/local-images.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: local server and private uploaded sources; Unicode names; traversal/missing-file protection; GD decoder; actual Joomla media gateway copy/retry; hash-change refusal; retained and batched cleanup"
+    },
+    {
+      "command": [
+        "tests/maintenance.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: explicit cleanup scopes, confirmation, cross-owner job removal and preserved imported content\nPASS: startup cleanup removes archived/completed debris and expired uploads; preserves recovery, explicit retention, live repeat chains, foreign ownership and unknown files; bounded and resumable"
+    },
+    {
+      "command": [
+        "tests/media-cleanup.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: native media deletion gates with model and storage fixtures (not live JReviews)"
+    },
+    {
+      "command": [
+        "tests/purge-batching.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: cleanup removes many listings per request, saves progress per batch, honours the batch size and resumes exactly after a failure"
+    },
+    {
+      "command": [
+        "tests/purge-gateway.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 12 native-save staging, sentinel recovery, publication safety and category ACL checks (fixtures)\nPASS: scoped native purge lifecycle, media/review callbacks, all listing relations, exact asset cleanup and failure-before-dependencies (fixtures)"
+    },
+    {
+      "command": [
+        "tests/purge.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: purge preview, confirmation, expiry, scope changes, ownership, batching, failure recovery, import barrier, stop and preserved user/category/field/profile data"
+    },
+    {
+      "command": [
+        "tests/registry.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: registry and independent execution of all 33 tests"
+    },
+    {
+      "command": [
+        "tests/retention-maintenance.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: Minimal 24h, Extended N-day and Immediate retention modes drive startup housekeeping while preserving recovery, active and saved jobs"
+    },
+    {
+      "command": [
+        "tests/retention-policy.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: retention modes, expiry boundary, active and saved job protection."
+    },
+    {
+      "command": [
+        "tests/rollback.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: permanent creation rollback, owned incomplete rows, retry checkpoint, ownership/review protection and native error propagation"
+    },
+    {
+      "command": [
+        "tests/scheduled-cleanup.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: scheduled cleanup covers all owners, bounded resumption, safe lock conflicts and controlled failure reporting"
+    },
+    {
+      "command": [
+        "tests/settings-api.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: update API permissions, CSRF, POST, current/update/error, cache lifetimes and invalidation\nPASS: all settings (including atomic savesettings), debug export/reset and destructive purge endpoints require Super User, POST and CSRF"
+    },
+    {
+      "command": [
+        "tests/settings-save.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: normal lifecycle, maximum details, redaction, completion clearing, progressive retention, download and reset\nPASS: atomic settings save, one-time legacy retention migration, hidden preference preservation and validation"
+    },
+    {
+      "command": [
+        "tests/sheet-prepare.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: mapped-field conflict protection, unrelated changes, idempotence, pause/recheck/resume and no repeated completed writes\nPASS: actual multi-sheet XLSX waits for explicit selection, reads second sheet and preserves transfer sheet"
+    },
+    {
+      "command": [
+        "tests/staging.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 12 native-save staging, sentinel recovery, publication safety and category ACL checks (fixtures)"
+    },
+    {
+      "command": [
         "tests/storage-batching.test.php"
       ],
       "exit_code": 0,
-      "output": "PASS: retention-only save without migration, reused vault, batched copy and cleanup with progress, per-batch checkpoints, safe stop and pre-1.0.9 checkpoint compatibility\nPHP Warning:  PHP Startup: Unable to load dynamic library 'sodium' (tried: /usr/lib/php/20230831/sodium (/usr/lib/php/20230831/sodium: cannot open shared object file: No such file or directory), /usr/lib/php/20230831/sodium.so (/usr/lib/php/20230831/sodium.so: cannot open shared object file: No such file or directory)) in Unknown on line 0\n"
+      "output": "PASS: retention-only save without migration, reused vault, batched copy and cleanup with progress, per-batch checkpoints, safe stop and pre-1.0.9 checkpoint compatibility"
+    },
+    {
+      "command": [
+        "tests/storage-setup-guards.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: storage guards: in-place hidden preferences, site-internal path rejection, invalid retention options, encrypted acknowledgement, ownership/cleanup stop guard"
+    },
+    {
+      "command": [
+        "tests/storage-setup.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: internal browser probe/retest, encryption and zero-retention setup, bounded verified migration, original removal after commit, settings preservation, owner protection and safe stop"
+    },
+    {
+      "command": [
+        "tests/storage.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: explicit cleanup scopes, confirmation, cross-owner job removal and preserved imported content\nPASS: startup cleanup removes archived/completed debris and expired uploads; preserves recovery, explicit retention, live repeat chains, foreign ownership and unknown files; bounded and resumable\nPASS: read-only storage groups, logical DB byte counts, scope and total"
+    },
+    {
+      "command": [
+        "tests/transfer-bundled-only.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: missing and mixed transfer media, query strings, and ordinary imports."
+    },
+    {
+      "command": [
+        "tests/transfer-media.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: media selection, no-network mode, nonblocking 404 warning and unchanged source\nPASS: bounded offline media preparation, resume, version-2 ZIP round trip, reference mapping, image integrity, corruption rejection and stale revision guard"
+    },
+    {
+      "command": [
+        "tests/transfer-repeat.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: prior transfer logo reuse requires matching source reference, checksum, attached media ID, native marker and filename; changed or missing media still updates."
+    },
+    {
+      "command": [
+        "tests/update-api.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: update API permissions, CSRF, POST, current/update/error, cache lifetimes and invalidation"
+    },
+    {
+      "command": [
+        "tests/update-link.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: native Joomla route, exact importer ID, separate test component, filter/pagination reset and fail-closed missing record"
+    },
+    {
+      "command": [
+        "tests/update-preferences.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: normal lifecycle, maximum details, redaction, completion clearing, progressive retention, download and reset\nPASS: persistent update-check preference, safe defaults, unrelated parameter preservation and restoring checks\nPASS: disabled checks survive reload with Joomla numeric/string boolean values"
+    },
+    {
+      "command": [
+        "tests/update-recovery.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: mapped-field conflict protection, unrelated changes, idempotence, pause/recheck/resume and no repeated completed writes"
+    },
+    {
+      "command": [
+        "tests/update-status.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 15 release status cases"
+    },
+    {
+      "command": [
+        "tests/website-url.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: exact Wikipedia Unicode path and dnz_72 URLs, underscore subdomains, scheme-less links, query/fragment/port, unsafe URL rejection and configured website FILTER_VALIDATE_URL consistency"
+    },
+    {
+      "command": [
+        "tests/zero-retention.test.php"
+      ],
+      "exit_code": 0,
+      "output": "PASS: 35 cleanup, retention, failure recovery, cancellation and late-request checks\nPASS: actual encrypted CSV preparation, committed rows and immediate source disposal in minimal-retention mode"
     },
     {
       "command": [
@@ -296,7 +303,7 @@
         "component/media/js/dashboard.js"
       ],
       "exit_code": 0,
-      "output": "PASS: all 10 metric buttons, 2 secondary filters, zero counts, active state and 6 filter navigation cases\n"
+      "output": "PASS: all 10 metric buttons, 2 secondary filters, zero counts, active state and 6 filter navigation cases"
     },
     {
       "command": [
@@ -304,7 +311,7 @@
         "component/media/js/dashboard.js"
       ],
       "exit_code": 0,
-      "output": "PASS: current/update/error badge; GitHub fallback only on error; native updater hint; API failure; recovery; neutral pending; timeout\n"
+      "output": "PASS: current/update/error badge; GitHub fallback only on error; native updater hint; API failure; recovery; neutral pending; timeout"
     },
     {
       "command": [
@@ -312,74 +319,81 @@
         "component/media/js/dashboard.js"
       ],
       "exit_code": 0,
-      "output": "PASS: counters, phases, stale-job protection, pause/completion, ARIA, real upload events, waiting, errors, CSRF and abort\n"
+      "output": "PASS: counters, phases, stale-job protection, pause/completion, ARIA, real upload events, waiting, errors, CSRF and abort"
     },
     {
       "command": [
-        "tests/cancel-cleanup.test.cjs",
-        "component/media/js/dashboard.js"
+        "tests/cancel-cleanup.test.cjs"
       ],
       "exit_code": 0,
-      "output": "PASS: cancellation before reservation, during upload, during preparation, cleanup retry, retention defaults and batched finish\n"
+      "output": "PASS: cancellation before reservation, during upload, during preparation, cleanup retry, retention defaults and batched finish"
     },
     {
       "command": [
-        "tests/retry.test.cjs",
-        "component/media/js/dashboard.js"
+        "tests/retry.test.cjs"
       ],
       "exit_code": 0,
-      "output": "PASS: recheck clears pause, selects results with runnable rows, and allows continuation to finish\n"
+      "output": "PASS: recheck clears pause, selects results with runnable rows, and allows continuation to finish"
     },
     {
       "command": [
-        "tests/sheet-choice.test.cjs",
-        "component/media/js/dashboard.js"
+        "tests/sheet-choice.test.cjs"
       ],
       "exit_code": 0,
-      "output": "PASS: multi-sheet upload waits; explicit second sheet is requested; single sheet auto-runs; transfer uses its saved sheet\n"
+      "output": "PASS: multi-sheet upload waits; explicit second sheet is requested; single sheet auto-runs; transfer uses its saved sheet"
     },
     {
       "command": [
-        "tests/settings.test.cjs",
-        "component/media/js/dashboard.js"
+        "tests/settings.test.cjs"
       ],
       "exit_code": 0,
-      "output": "PASS: own settings, debug toggle/reset, preview confirmation gates, resumable failures, completed progress and cross-user resume guard\n"
+      "output": "PASS: own settings, debug toggle/reset, preview confirmation gates, resumable failures, completed progress and cross-user resume guard"
     },
     {
       "command": [
-        "tests/required-settings.test.cjs",
-        "component/media/js/dashboard.js"
+        "tests/required-settings.test.cjs"
       ],
       "exit_code": 0,
-      "output": "PASS: one-click setup, exposure acknowledgement and configured storage\n"
+      "output": "PASS: one-click setup, exposure acknowledgement and configured storage"
     },
     {
       "command": [
-        "tests/categories.test.cjs",
-        "component/media/js/dashboard.js"
+        "tests/categories.test.cjs"
       ],
       "exit_code": 0,
-      "output": "PASS: ACL-warning categories stay selectable; selected fallback and mapped-category warnings are shown separately\n"
+      "output": "PASS: ACL-warning categories stay selectable; selected fallback and mapped-category warnings are shown separately"
     },
     {
       "command": [
-        "tests/transfer-ui.test.cjs",
-        "component/media/js/dashboard.js"
+        "tests/transfer-ui.test.cjs"
       ],
       "exit_code": 0,
-      "output": "PASS: transfer preparation waits for all images; pause never downloads an incomplete ZIP\n"
+      "output": "PASS: transfer preparation waits for all images; pause never downloads an incomplete ZIP"
     },
     {
       "command": [
         "tests/storage-inplace.test.cjs"
       ],
       "exit_code": 0,
-      "output": "PASS: unchanged storage save refreshes in place, migrations still reload, and settings open directly on the requested tab\n"
+      "output": "PASS: unchanged storage save refreshes in place, migrations still reload, and settings open directly on the requested tab"
+    },
+    {
+      "command": [
+        "tests/minimal-cleanup-response.test.cjs"
+      ],
+      "exit_code": 0,
+      "output": "PASS: minimal-retention cleanup consumes flat API responses across batches."
+    },
+    {
+      "command": [
+        "tests/settings-ui.test.cjs"
+      ],
+      "exit_code": 0,
+      "output": "PASS: settings dirty baselines, discard confirmation, retention validation, hidden Extended preferences and Immediate logging restrictions (Node UI state)"
     }
   ],
   "browser": {
-    "status": "NOT RUN LOCALLY",
+    "status": "PASS",
     "scenarios": [
       "upload",
       "toolbar",
@@ -391,12 +405,12 @@
       "live-results",
       "storage-setup"
     ],
-    "environment": "Chrome headless with real PHP templates and isolated HTTP/API fixtures; not executed in the authoring environment for 1.0.9, the CI browser job runs it"
+    "environment": "Chrome headless with real PHP templates and isolated HTTP/API fixtures; executed locally on Windows with Playwright and system Chrome"
   },
   "limitations": [
     "No production data accessed.",
     "No live Joomla install/upgrade, production JReviews model integration or hosting access-control configuration exercised.",
     "The configured PHP 8.1-8.5 CI matrix must pass before publication.",
-    "Browser scenarios for 1.0.9 were not run locally; the CI browser job must pass before publication."
+    "Browser scenarios were executed locally in Chrome headless; the CI browser job must also pass before publication."
   ]
 }

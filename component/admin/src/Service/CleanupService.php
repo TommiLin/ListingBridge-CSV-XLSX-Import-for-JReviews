@@ -82,7 +82,7 @@ class CleanupService
             $job=$this->db->row('SELECT * FROM '.$this->db->table('listingbridge_jobs').' WHERE id='.$this->db->q($id).' AND user_id='.$this->user);
             if(!$job)throw new \RuntimeException('Job not found.',404);
             $job['meta']=json_decode($job['meta'],true)?:[];$job['settings']=json_decode($job['settings'],true)?:[];
-            if(!empty($job['settings']['zero_retention'])){$keepJob=false;$keepRollback=false;}
+            if(RetentionPolicy::mode($job['settings'])==='immediate'){$keepJob=false;$keepRollback=false;}
             if(isset($job['meta']['cleanup_complete']))return ['done'=>true,'retained'=>$job['status']!=='archived','report'=>$job['meta']['cleanup_complete']];
             if(!in_array($job['status'],['finished','finished_errors','cleaning'],true)&&!($stopUnfinished&&$job['status']==='validated'&&(isset($job['meta']['run_scope'])||!empty($job['meta']['import_started']))))throw new \RuntimeException('Finish or explicitly stop the job before cleanup.',409);
             $state=$job['meta']['final_cleanup']??['previous_status'=>$job['status']==='validated'?'finished':$job['status'],'options'=>['keep_job'=>$keepJob||$keepRollback,'keep_rollback'=>$keepRollback,'remove_media'=>$removeMedia],'cursor'=>0,'media_done'=>[],'report'=>['files'=>0,'bytes'=>0,'media'=>0,'rows'=>0,'protected_media'=>0,'source_retained'=>false]];

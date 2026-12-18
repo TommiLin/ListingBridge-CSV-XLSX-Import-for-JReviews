@@ -8,6 +8,11 @@ use ListingBridge\Component\Listingbridge\Administrator\Service\PrivateFiles;
 use ListingBridge\Component\Listingbridge\Administrator\Service\MediaNamer;
 use ListingBridge\Component\Listingbridge\Administrator\Service\ImportService;
 use ListingBridge\Component\Listingbridge\Administrator\Service\I18n;
+use ListingBridge\Component\Listingbridge\Administrator\Service\Database;
+use ListingBridge\Component\Listingbridge\Administrator\Service\DebugLog;
+use ListingBridge\Component\Listingbridge\Administrator\Service\RetentionPolicy;
+use ListingBridge\Component\Listingbridge\Administrator\Service\AppSettings;
+use ListingBridge\Component\Listingbridge\Administrator\Service\StorageSetup;
 final class Suite
 {
     // Keep non-Latin UTF-8 coverage while using English-only source text.
@@ -20,7 +25,7 @@ final class Suite
     }
     private static function group(string $name): string
     {
-        foreach(['CSV','XLSX','XML','Mapping','Options','Private','Media','Result','Release','Installed'] as $prefix)if(str_starts_with($name,$prefix))return $prefix;
+        foreach(['CSV','XLSX','XML','Mapping','Options','Private','Media','Result','Settings','Release','Installed'] as $prefix)if(str_starts_with($name,$prefix))return $prefix;
         return 'Other';
     }
     public static function catalog(): array {return self::run('',null,true);}
@@ -40,7 +45,7 @@ final class Suite
         };
         if(!$catalog && !is_file($root.'/src/Service/CsvFile.php'))return [['id'=>$selected??'installation','name'=>'Installed importer','status'=>'FAIL','message'=>'Install ListingBridge first','duration'=>0]];
         $test('Installed importer',static function()use($root){if(!is_file($root.'/src/Service/CsvFile.php'))throw new \RuntimeException('Install ListingBridge first');});
-        if(!$catalog)foreach(['StorageLocation','EncryptedFiles','LegacyMigration','ImportLexicon','CsvFile','RowPlanner','XmlFragments','XlsxFile','PrivateFiles','MediaNamer','ImportService','Translations','I18n'] as $class){$fqcn='ListingBridge\\Component\\Listingbridge\\Administrator\\Service\\'.$class;if(!class_exists($fqcn))require_once $root.'/src/Service/'.$class.'.php';}
+        if(!$catalog)foreach(['StorageLocation','EncryptedFiles','LegacyMigration','ImportLexicon','CsvFile','RowPlanner','XmlFragments','XlsxFile','PrivateFiles','MediaNamer','ImportService','Translations','I18n','Database','DebugLog','RetentionPolicy','AppSettings','StorageSetup'] as $class){$fqcn='ListingBridge\\Component\\Listingbridge\\Administrator\\Service\\'.$class;if(!class_exists($fqcn))require_once $root.'/src/Service/'.$class.'.php';}
         $test('CSV mapping ignores empty values',static fn()=>self::same(['title'=>'Demo'],CsvFile::map(['Demo',''],[0=>'title',1=>'introtext'],2,false)));
         $test('CSV explicit clear',static fn()=>self::same(['title'=>''],CsvFile::map(['','X'],[0=>'title'],2,true)));// blank records intentionally skipped
         $test('CSV column mismatch rejected',static fn()=>self::rejects(static fn()=>CsvFile::map(['A','B'],[0=>'title'],1,false)));
@@ -84,6 +89,100 @@ final class Suite
         $test('Private path rejects traversal',static fn()=>self::rejects(static fn()=>PrivateFiles::path('../../evil','csv')));
         $test('Media stable numeric name',static fn()=>self::same('255',MediaNamer::baseName('numeric','','',str_repeat('0',30).'ff')));
         $test('Result filter statuses',static function(){foreach(['staged'=>['staged'],'created'=>['created'],'updated'=>['updated'],'skipped_only'=>['skipped'],'all'=>[]] as $filter=>$statuses)self::same($statuses,ImportService::RESULT_FILTERS[$filter]??null);});
+        $test('Settings retention mode resolution',static function(){
+            self::same('minimal',RetentionPolicy::mode([]));
+            self::same('immediate',RetentionPolicy::mode(['zero_retention'=>true]));
+            self::same('extended',RetentionPolicy::mode(['retention_days'=>2]));
+            self::same('extended',RetentionPolicy::mode(['default_keep_job'=>true]));
+            self::same('extended',RetentionPolicy::mode(['default_keep_rollback'=>true]));
+            self::same('immediate',RetentionPolicy::mode(['retention_mode'=>'immediate','zero_retention'=>false,'retention_days'=>9]));
+            self::same('minimal',RetentionPolicy::mode(['retention_mode'=>'unknown']));
+        });
+        $test('Settings retention deadline and expiry',static function(){
+            $now=1700000000;
+            self::same($now+86400,RetentionPolicy::deadline(['retention_mode'=>'minimal'],$now));
+            self::same($now+604800,RetentionPolicy::deadline(['retention_mode'=>'extended','retention_days'=>7],$now));
+            self::same($now,RetentionPolicy::deadline(['retention_mode'=>'immediate'],$now));
+            self::same(null,RetentionPolicy::deadline(['retention_mode'=>'minimal','save_job'=>true],$now));
+            self::same(null,RetentionPolicy::deadline(['retention_mode'=>'minimal','keep_rollback'=>true],$now));
+            self::same(30*86400,RetentionPolicy::seconds('extended',99));
+            self::same(86400,RetentionPolicy::seconds('minimal',30));
+            $job=['status'=>'finished','settings'=>['retention_mode'=>'minimal'],'meta'=>['retention_expires'=>$now+86400],'modified'=>gmdate('Y-m-d H:i:s',$now)];
+            self::same(false,RetentionPolicy::expired($job,$now+86399));
+            self::same(true,RetentionPolicy::expired($job,$now+86400));
+            $job['status']='importing';self::same(false,RetentionPolicy::expired($job,$now+999999));
+            $job['status']='finished_errors';$job['settings']['keep_rollback']=true;self::same(false,RetentionPolicy::expired($job,$now+999999));
+            $job['settings']=['retention_mode'=>'minimal'];unset($job['meta']);self::same(false,RetentionPolicy::expired($job,$now+86399));self::same(true,RetentionPolicy::expired($job,$now+86400));
+            $job['settings']=[];self::same(true,RetentionPolicy::expired($job,$now+86400));
+            $job['settings']=['retention_days'=>3];self::same(false,RetentionPolicy::expired($job,$now+2*86400));self::same(true,RetentionPolicy::expired($job,$now+3*86400));
+        });
+        $test('Settings legacy normalization and schema',static function(){
+            $params=['zero_retention'=>true,'log_level'=>'maximum','retention_days'=>99,'default_keep_job'=>1,'unrelated'=>'kept'];
+            self::same(true,RetentionPolicy::normalize($params));
+            self::same('immediate',$params['retention_mode']);
+            self::same(true,$params['zero_retention']);
+            self::same(30,$params['retention_days']);
+            self::same(true,$params['default_keep_job']);
+            self::same(false,$params['default_keep_rollback']);
+            self::same(false,$params['default_remove_media']);
+            self::same('normal',$params['log_level']);
+            self::same(false,$params['debug_mode']);
+            self::same(2,$params['settings_schema']);
+            self::same('kept',$params['unrelated']);
+            self::same(false,RetentionPolicy::normalize($params));
+            $params=['retention_mode'=>'immediate','log_level'=>'off'];RetentionPolicy::normalize($params);self::same('off',$params['log_level']);self::same(false,$params['debug_mode']);
+            $params=['retention_mode'=>'extended','log_level'=>'maximum'];RetentionPolicy::normalize($params);self::same('maximum',$params['log_level']);self::same(true,$params['debug_mode']);
+            $params=['retention_mode'=>'minimal','log_level'=>'invalid'];RetentionPolicy::normalize($params);self::same('normal',$params['log_level']);
+        });
+        $test('Settings atomic save, validation and hidden preferences',static function(){
+            $db=new class extends Database{
+                public array $record=['extension_id'=>7,'params'=>''];
+                public int $updates=0;
+                public function __construct(){}
+                public function table(string $name):string{return '#__'.$name;}
+                public function row(string $sql):?array{return $this->record;}
+                public function update(string $table,array $data,string $where):void{$this->updates++;$this->record['params']=$data['params'];}
+            };
+            $db->record['params']=json_encode(['ui_language'=>'ru-RU','other'=>'preserved','log_level'=>'maximum','zero_retention'=>true,'retention_days'=>7,'default_keep_job'=>false,'default_keep_rollback'=>false,'default_remove_media'=>false],JSON_UNESCAPED_UNICODE);
+            $settings=new AppSettings($db);$current=$settings->get();
+            self::same('immediate',$current['retention_mode']);self::same(true,$current['zero_retention']);self::same(1,$db->updates);
+            $stored=json_decode($db->record['params'],true);
+            self::same('immediate',$stored['retention_mode']);self::same(7,$stored['retention_days']);self::same('preserved',$stored['other']);self::same('normal',$stored['log_level']);
+            $saved=$settings->save(['retention_mode'=>'extended','retention_days'=>30,'default_keep_job'=>true,'default_keep_rollback'=>true,'default_remove_media'=>true]);
+            self::same('extended',$saved['retention_mode']);self::same(30,$saved['retention_days']);self::same(true,$saved['default_keep_job']);self::same(true,$saved['default_keep_rollback']);self::same(false,$saved['zero_retention']);
+            $saved=$settings->save(['retention_mode'=>'minimal']);
+            self::same('minimal',$saved['retention_mode']);self::same(30,$saved['retention_days']);self::same(true,$saved['default_keep_job']);self::same(true,$saved['default_keep_rollback']);self::same(true,$saved['default_remove_media']);
+            $saved=$settings->save(['log_level'=>'maximum']);self::same('maximum',$saved['log_level']);self::same(true,$saved['debug']);
+            $saved=$settings->save(['retention_mode'=>'immediate']);self::same('immediate',$saved['retention_mode']);self::same('normal',$saved['log_level']);self::same(false,$saved['debug']);
+            $before=$db->record['params'];
+            foreach([
+                [['retention_days'=>0],'Zero days rejected'],[['retention_days'=>31],'31 days rejected'],[['retention_days'=>2.5],'Fractional days rejected'],[['retention_days'=>'abc'],'Text days rejected'],
+                [['retention_mode'=>'forever'],'Unknown mode rejected'],[['log_level'=>'verbose'],'Unknown log level rejected'],[['ui_language'=>'de-DE'],'Unknown language rejected'],[['unknown'=>1],'Unknown field rejected'],
+                [['ui_language'=>'en-GB','retention_days'=>31],'Mixed valid and invalid save rejected'],[['retention_mode'=>'immediate','log_level'=>'maximum'],'Immediate rejects explicit maximum logging'],[['retention_mode'=>'immediate','log_level'=>'progressive'],'Immediate rejects explicit progressive logging'],
+            ] as [$payload,$message]){
+                $failed=false;try{$settings->save($payload);}catch(\RuntimeException $e){$failed=$e->getCode()===400;}
+                self::same(true,$failed);self::same($before,$db->record['params']);
+            }
+            $saved=$settings->save(['log_level'=>'off','retention_mode'=>'extended']);self::same('extended',$saved['retention_mode']);self::same('off',$saved['log_level']);
+            $settings->updateChecks(false);$settings->logging('progressive');$after=json_decode($db->record['params'],true);
+            self::same('extended',$after['retention_mode']);self::same('preserved',$after['other']);self::same('ru-RU',$after['ui_language']);self::same(false,$after['update_checks']);
+        });
+        $test('Settings storage setup retention options',static function(){
+            $retention=new \ReflectionMethod(StorageSetup::class,'retention');$retention->setAccessible(true);
+            $result=$retention->invoke(null,['retention_mode'=>'extended','days'=>14,'keep_job'=>true,'keep_rollback'=>false,'remove_media'=>true],[]);
+            self::same(['mode_retention'=>'extended','zero'=>false,'days'=>14,'keep_job'=>true,'keep_rollback'=>false,'remove_media'=>true],$result);
+            $result=$retention->invoke(null,['zero'=>true],[ 'retention_mode'=>'extended','retention_days'=>9,'default_keep_job'=>true,'default_keep_rollback'=>false,'default_remove_media'=>true]);
+            self::same(['mode_retention'=>'immediate','zero'=>true,'days'=>9,'keep_job'=>true,'keep_rollback'=>false,'remove_media'=>true],$result);
+            $result=$retention->invoke(null,[],['retention_mode'=>'extended','retention_days'=>5,'default_keep_job'=>true]);
+            self::same('extended',$result['mode_retention']);self::same(5,$result['days']);self::same(true,$result['keep_job']);
+            foreach([['retention_mode'=>'forever'],['days'=>0],['days'=>31],['days'=>'abc']] as $payload){
+                $failed=false;try{$retention->invoke(null,$payload,[]);}catch(\RuntimeException $e){$failed=$e->getCode()===400;}
+                self::same(true,$failed);
+            }
+            $apply=new \ReflectionMethod(StorageSetup::class,'applyRetention');$apply->setAccessible(true);
+            $params=['log_level'=>'maximum','debug_mode'=>true];$args=[&$params,$result];$apply->invokeArgs(null,$args);
+            self::same('extended',$params['retention_mode']);self::same(false,$params['zero_retention']);self::same(5,$params['retention_days']);self::same(true,$params['default_keep_job']);self::same(false,$params['default_remove_media']);self::same(2,$params['settings_schema']);
+        });
         $test('Release manifest identity and version',static function()use($root){$path=is_file($root.'/listingbridge.xml')?$root.'/listingbridge.xml':(is_file($root.'/com_listingbridge.xml')?$root.'/com_listingbridge.xml':$root.'/../com_listingbridge.xml');$m=simplexml_load_file($path);if(!preg_match('/^\d+\.\d+\.\d+$/',(string)$m->version))throw new \RuntimeException('Expected stable version');if(!str_starts_with((string)$m->updateservers->server,'https://github.com/TommiLin/ListingBridge-CSV-XLSX-Import-for-JReviews/releases/'))throw new \RuntimeException('Missing GitHub update channel');self::same('ListingBridge\\Component\\Listingbridge',(string)$m->namespace);});
         return $out;
     }

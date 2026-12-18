@@ -31,18 +31,32 @@ final class StorageSetup
         return str_starts_with($path,$site.'/');
     }
     /** Normalizes retention options coming from the administrator form. */
-    private static function retention(array $options):array
+    private static function retention(array $options,array $existing=[]):array
     {
-        return ['zero'=>filter_var($options['zero']??false,FILTER_VALIDATE_BOOLEAN),'days'=>max(1,min(30,(int)($options['days']??1))),'keep_job'=>filter_var($options['keep_job']??false,FILTER_VALIDATE_BOOLEAN),'keep_rollback'=>filter_var($options['keep_rollback']??false,FILTER_VALIDATE_BOOLEAN),'remove_media'=>filter_var($options['remove_media']??false,FILTER_VALIDATE_BOOLEAN)];
+        if(array_key_exists('retention_mode',$options))$mode=$options['retention_mode'];
+        elseif(array_key_exists('zero',$options))$mode=!empty($options['zero'])?'immediate':($existing?RetentionPolicy::mode($existing):'minimal');
+        else $mode=$existing?RetentionPolicy::mode($existing):'minimal';
+        if(!in_array($mode,RetentionPolicy::MODES,true))throw new \RuntimeException('Invalid retention mode.',400);
+        $days=array_key_exists('days',$options)?$options['days']:(array_key_exists('retention_days',$existing)?$existing['retention_days']:1);
+        $days=filter_var($days,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>RetentionPolicy::MAX_DAYS]]);
+        if($days===false)throw new \RuntimeException('Retention days must be a whole number from 1 to 30.',400);
+        $bool=static fn(string $key,string $saved):bool=>array_key_exists($key,$options)?filter_var($options[$key],FILTER_VALIDATE_BOOLEAN):!empty($existing[$saved]);
+        return ['mode_retention'=>$mode,'zero'=>$mode==='immediate','days'=>$days,
+            'keep_job'=>$bool('keep_job','default_keep_job'),
+            'keep_rollback'=>$bool('keep_rollback','default_keep_rollback'),
+            'remove_media'=>$bool('remove_media','default_remove_media')];
     }
     private static function applyRetention(array &$params,array $retention):void
     {
-        $zero=$retention['zero'];
-        $params['zero_retention']=$zero;$params['retention_days']=$retention['days'];
-        $params['default_keep_job']=$zero?false:($retention['keep_job']||$retention['keep_rollback']);
-        $params['default_keep_rollback']=$zero?false:$retention['keep_rollback'];
+        $mode=$retention['mode_retention'];
+        $params['retention_mode']=$mode;$params['zero_retention']=$mode==='immediate';$params['retention_days']=$retention['days'];
+        // Extended preferences stay stored in every mode and only take effect in Extended mode.
+        $params['default_keep_job']=$retention['keep_job']||$retention['keep_rollback'];
+        $params['default_keep_rollback']=$retention['keep_rollback'];
         $params['default_remove_media']=$retention['remove_media'];
-        if($zero&&!in_array($params['log_level']??'normal',['off','normal'],true))$params['log_level']='normal';
+        if($mode==='immediate'&&!in_array($params['log_level']??'normal',['off','normal'],true))$params['log_level']='normal';
+        $params['debug_mode']=in_array($params['log_level']??'normal',['maximum','progressive'],true);
+        $params['settings_schema']=RetentionPolicy::SCHEMA;
     }
     private function record():array
     {
@@ -98,7 +112,7 @@ final class StorageSetup
             if(!empty($params['setup_completed']))PurgeService::assertIdle();
             $mode=$options['mode']??'internal';if(!in_array($mode,['internal','external'],true))throw new \RuntimeException('Invalid storage mode.',400);
             $encrypted=filter_var($options['encrypt']??false,FILTER_VALIDATE_BOOLEAN);if($encrypted&&!EncryptedFiles::supported())throw new \RuntimeException('File encryption requires the PHP sodium extension.');
-            $retention=self::retention($options);
+            $retention=self::retention($options,$params);
             $source=(string)($params['storage_path']??'');if($source!==''&&realpath($source)!==false)$source=realpath($source);
             $sameEncryption=$encrypted===(bool)($params['encrypt_storage']??false);
             // An internal vault that already works is reused; a new random vault is only needed for first setup, a mode switch or an encryption change.

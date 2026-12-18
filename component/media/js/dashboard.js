@@ -2,6 +2,7 @@
     'use strict';
     const translationOptions=global.Joomla?.getOptions('com_listingbridge')||{};
     function translateUI(key,...values){const text=translationOptions.translations?.[key]??key;return text.replace(/\{(\d+)\}/g,(_,index)=>String(values[Number(index)]??''));}
+    function truthySetting(value){return ![undefined,null,false,0,'0','','false'].includes(value);}
 
     const labels={id:translateUI("Existing Joomla article ID"),title:translateUI("Article title"),introtext:translateUI("Summary"),fulltext:translateUI("Full description"),alias:translateUI("Alias / URL slug"),catid:translateUI("Category ID"),created_by:translateUI("Author ID"),created:translateUI("Created date (UTC)"),publish_up:translateUI("Publish start (UTC)"),publish_down:translateUI("Publish end (UTC)"),metakey:translateUI("Meta keywords"),metadesc:translateUI("Meta description"),state:translateUI("Published: 0 / 1"),access:translateUI("Access level ID"),language:translateUI("Content language code"),source_key:translateUI("External source key (not a database field)")};
     Object.assign(labels,{media_jr_logo:translateUI("JReviews: logo — URL"),media_jr_cover:translateUI("JReviews: cover — URL"),media_jr_gallery:translateUI("JReviews: gallery — URLs"),media_joomla_intro:translateUI("Joomla: intro image — URL"),media_joomla_full:translateUI("Joomla: full article image — URL")});
@@ -47,7 +48,8 @@
             if(file)body.append('file',file);
             const response=file&&typeof global.XMLHttpRequest==='function'?await this.uploadRequest(body,signal):await this.fetcher(this.config.url,{method:'POST',credentials:'same-origin',headers:{Accept:'application/json'},body,signal});
             let json;try{json=await response.json();}catch{throw new Error(translateUI("The server did not return JSON. Check your session, WAF and PHP log."));}
-            if(!response.ok||!json.success){const error=new Error(json.message||`HTTP ${response.status}`);error.status=response.status;throw error;}
+            if(!response.ok||!json?.success){const error=new Error(json?.message||`HTTP ${response.status}`);error.status=response.status;throw error;}
+            if(!json||json.data===undefined||json.data===null)throw new Error(translateUI("The server returned an incomplete response. Refresh the status before continuing."));
             return json.data;
         }
         uploadRequest(body,signal){
@@ -83,9 +85,23 @@
             if(['publishing','rolling_back'].includes(status))return {percent:fraction(Number(job.job_action?.done||0)+Number(job.job_action?.errors||0),job.job_action?.total),phase:'jobaction'};
             if(['uploaded','preparing'].includes(status))return {percent:null,phase:'prepare'};
             if(status==='validating')return {percent:fraction(job.validated_count,job.total),phase:'validate'};
-            if(status==='importing')return {percent:job.run_progress?fraction(job.run_progress.done,job.run_progress.total):null,phase:'import'};
+            if(status==='importing')return {percent:job.run_progress?fraction(job.run_progress.done,job.run_progress.total):null,phase:'import',done:job.run_progress?.done,total:job.run_progress?.total};
             if(!this.busy&&['validated','finished','finished_errors'].includes(status))return {percent:100,phase:'complete'};
             return {percent:null,phase:'pending'};
+        }
+        remainingTime(key,done,total,active){
+            if(!active||!Number.isFinite(Number(done))||!Number.isFinite(Number(total))||Number(total)<=0)return '';
+            done=Number(done);total=Number(total);
+            if(done>=total)return '';
+            this.progressSamples??=new Map();
+            let sample=this.progressSamples.get(key);
+            const now=Date.now();
+            if(!sample||done<sample.done){sample={done,at:now};this.progressSamples.set(key,sample);}
+            if(done<=sample.done||now<=sample.at)return translateUI("Calculating time remaining…");
+            const seconds=Math.max(1,Math.ceil((total-done)*(now-sample.at)/1000/(done-sample.done)));
+            const hours=Math.floor(seconds/3600),minutes=Math.floor(seconds%3600/60),secs=seconds%60;
+            const clock=(hours?hours+':':'')+String(minutes).padStart(2,'0')+':'+String(secs).padStart(2,'0');
+            return translateUI("Time remaining: {0}",clock);
         }
         renderOperationProgress(message,running){
             const state=this.operationProgress(),node=this.$('next-step'),track=this.$('operation-progress'),fill=this.$('operation-fill');
@@ -97,56 +113,60 @@
             else if(state.phase==='prepare'&&this.operation==='upload')message=translateUI("Preparing the uploaded file…");
             node.dataset.busy=String(running);node.dataset.indeterminate=String(running&&!known);node.setAttribute('aria-busy',String(running));
             const label=this.$('next-step-label');if(label.textContent!==message)label.textContent=message;this.$('next-step-percent').textContent=known?percent+'%':'';
+            const eta=this.$('next-step-eta');if(eta)eta.textContent=state.phase==='import'?this.remainingTime('import:'+this.job?.id,state.done,state.total,running):'';
             track.hidden=!running&&!known;track.setAttribute('aria-valuetext',known?percent+'%':message);
             if(known)track.setAttribute('aria-valuenow',String(percent));else track.removeAttribute('aria-valuenow');
             fill.style.width=known?state.percent+'%':'';
         }
         notify(message,error=false){this.$('message').hidden=error||!message;this.$('error').hidden=!error||!message;this.$(error?'error':'message').textContent=message;}
-        async task(fn,operation=''){if(this.busy)return;this.operation=operation;this.busy=true;this.stop=false;this.operationFailed=false;this.uploadProgress=null;this.notify('');this.renderButtons();try{await fn();}catch(e){this.operationFailed=true;this.notify(e.message+translateUI(" If the request was interrupted, refresh the status before continuing."),true);if(this.$('settings-dialog')?.open)this.settingsFeedback(e.message,true);if(operation==='storage_setup')this.folderStatus(e.message,'error');}finally{this.uploadProgress=null;this.operation='';this.busy=false;this.renderButtons();}}
+        async task(fn,operation=''){if(this.busy)return;this.operation=operation;this.progressSamples=new Map();this.busy=true;this.stop=false;this.operationFailed=false;this.uploadProgress=null;this.notify('');this.renderButtons();try{await fn();}catch(e){this.operationFailed=true;this.notify(e.message+translateUI(" If the request was interrupted, refresh the status before continuing."),true);if(this.$('settings-dialog')?.open)this.settingsFeedback(e.message,true);if(operation==='storage_setup')this.folderStatus(e.message,'error');}finally{this.uploadProgress=null;this.operation='';this.busy=false;this.renderButtons();}}
         async init(){
+            if(!this.retentionTimer)this.retentionTimer=global.setInterval(()=>this.renderRetentionNotice(),30000);
             const actionMenu=this.$('more-actions');
             this.doc.addEventListener?.('click',e=>{if(actionMenu?.open&&(!actionMenu.contains(e.target)||e.target.closest('button')))actionMenu.open=false;});
             this.doc.addEventListener?.('keydown',e=>{if(e.key==='Escape'&&actionMenu?.open){actionMenu.open=false;actionMenu.querySelector('summary').focus();}});
 
             this.$('update-close').addEventListener('click',()=>{this.updateAlertDismissed=true;this.$('update-notice').hidden=true;});
             this.$('update-ignore').addEventListener('click',()=>this.setUpdateChecks(false));
-            this.$('update-checks').addEventListener('change',()=>this.setUpdateChecks(this.$('update-checks').checked));
             this.$('open-settings').addEventListener('click',()=>this.openOwnSettings());
             const settingsTabs=[...this.doc.querySelectorAll('[data-settings-tab]')];
-            const selectSettingsTab=tab=>{const opening=tab.getAttribute('aria-selected')!=='true';for(const button of settingsTabs){const selected=button===tab;button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;this.$('settings-pane-'+button.dataset.settingsTab).hidden=!selected;}this.doc.querySelector('.lb-settings-body').scrollTop=0;if(opening&&tab.dataset.settingsTab==='storage_setup'){this.pulseStorageRequirements();this.storageLoading=this.loadStorageSetup();}};
+            this.settingsTabs=settingsTabs;
+            if(this.activeSettingsTab===undefined)this.activeSettingsTab='general';
+            const selectSettingsTab=tab=>{
+                const target=tab?.dataset?.settingsTab;if(!target)return false;
+                const current=this.activeSettingsTab||'general';
+                if(target!==current&&!this.confirmDiscardSettings(current))return false;
+                if(target!==current){this.resetSettingsTab(current);this.settingsFeedback('');}
+                this.activeSettingsTab=target;
+                for(const button of settingsTabs){const selected=button===tab;button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;const pane=this.$('settings-pane-'+button.dataset.settingsTab);if(pane)pane.hidden=!selected;}
+                const body=this.doc.querySelector('.lb-settings-body');if(body)body.scrollTop=0;
+                if(target==='storage'&&!this.storageSetup){this.pulseStorageRequirements();this.storageLoading=this.loadStorageSetup();}
+                this.renderSetupProgress();this.updateSettingsDirtyUI();
+                return true;
+            };
             this.selectSettingsTab=selectSettingsTab;
             for(const [index,tab] of settingsTabs.entries()){
                 tab.addEventListener('click',()=>selectSettingsTab(tab));
-                tab.addEventListener('keydown',event=>{let next;if(event.key==='ArrowRight')next=(index+1)%settingsTabs.length;if(event.key==='ArrowLeft')next=(index+settingsTabs.length-1)%settingsTabs.length;if(event.key==='Home')next=0;if(event.key==='End')next=settingsTabs.length-1;if(next!==undefined){event.preventDefault();selectSettingsTab(settingsTabs[next]);settingsTabs[next].focus();}});
+                tab.addEventListener('keydown',event=>{let next;if(event.key==='ArrowRight'||event.key==='ArrowDown')next=(index+1)%settingsTabs.length;if(event.key==='ArrowLeft'||event.key==='ArrowUp')next=(index+settingsTabs.length-1)%settingsTabs.length;if(event.key==='Home')next=0;if(event.key==='End')next=settingsTabs.length-1;if(next!==undefined){event.preventDefault();const target=settingsTabs[next];if(selectSettingsTab(target))target.focus();}});
             }
             const settingsDialog=this.$('settings-dialog');let backdropPress=false;
             const outsideSettings=event=>{const box=settingsDialog.getBoundingClientRect();return event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom;};
             settingsDialog.addEventListener('pointerdown',event=>{backdropPress=event.target===settingsDialog&&outsideSettings(event);});
             settingsDialog.addEventListener('click',event=>{if(backdropPress&&event.target===settingsDialog&&outsideSettings(event))this.closeOwnSettings();backdropPress=false;});
-            this.$('setup-save').addEventListener('click',()=>this.saveStorageSetup());
-            for(const type of ['input','change'])this.$('settings-pane-storage_setup').addEventListener(type,event=>{
-                if(this.busy)return;
-                if(['lb-setup-mode','lb-setup-path'].includes(event.target.id)){
-                    this.$('setup-exposed').checked=false;
-                    if(this.setupCheck)this.setupCheck.direct=false;
-                }
-                this.settingsFeedback('');
-                this.folderStatus(translateUI('Not checked'));
-                this.renderStorageRequirements();
-            });
+            this.$('setup-save').addEventListener('click',()=>this.saveSettings());
+            for(const paneId of ['settings-pane-general','settings-pane-storage','settings-pane-retention','settings-pane-diagnostics']){
+                const pane=this.$(paneId);if(!pane)continue;
+                for(const type of ['input','change'])pane.addEventListener(type,event=>this.settingsFieldChanged(event));
+            }
             this.$('setup-resume').addEventListener('click',()=>this.resumeStorageSetup());
             this.$('setup-pause').addEventListener('click',()=>{this.setupPaused=true;});
             this.$('setup-stop').addEventListener('click',()=>this.stopStorageSetup());
             this.$('setup-copy-rule').addEventListener('click',async()=>{try{await global.navigator.clipboard.writeText(this.$('setup-rule').textContent);}catch(error){this.settingsFeedback(error.message,true);}});
-            this.$('setup-mode').addEventListener('change',()=>{this.renderSetupProgress();});
-            this.$('setup-zero').addEventListener('change',()=>{if(this.$('setup-zero').checked){this.$('setup-keep-job').checked=false;this.$('setup-keep-rollback').checked=false;}});
             this.$('settings-close').addEventListener('click',()=>this.closeOwnSettings());
             this.$('settings-dialog').addEventListener('cancel',event=>{event.preventDefault();this.closeOwnSettings();});
             this.$('storage-refresh').addEventListener('click',()=>this.refreshStorage());
             this.$('storage-clean').addEventListener('click',()=>this.cleanStorage());
-            this.$('storage-reset-logs').addEventListener('click',()=>this.resetDebugLog());
             this.$('storage-pause').addEventListener('click',()=>{this.storageStop=true;});
-            this.$('log-level').addEventListener('change',()=>this.setLogLevel());
             this.$('debug-download').addEventListener('click',()=>this.downloadLog());
             this.$('debug-reset').addEventListener('click',()=>this.resetDebugLog());
             this.$('purge-preview').addEventListener('click',()=>this.previewPurge());
@@ -154,7 +174,7 @@
             this.$('purge-pause').addEventListener('click',()=>{this.purgeStop=true;this.renderOwnSettings();});
             this.$('purge-stop').addEventListener('click',()=>this.stopPurge());
             for(const id of ['purge-phrase','purge-ack'])this.$(id).addEventListener(id==='purge-phrase'?'input':'change',()=>this.renderOwnSettings());
-            this.$('ui-language').value=this.config.languagePreference||'auto';this.$('ui-language').addEventListener('change',()=>this.changeLanguage());
+            this.$('ui-language').value=this.config.languagePreference||'auto';
             for(const container of [this.$('counts'),this.$('secondary-counts')])container.addEventListener('click',e=>{const tile=e.target.closest('button[data-result-filter]');if(tile&&!tile.disabled)this.showResults(tile.dataset.resultFilter);});
             for(const event of ['input','change'])this.$('run-area').addEventListener(event,e=>{if(e.target.matches('[data-setting]')&&this.job){this.dirty=true;this.renderButtons();}});
             this.$('media-source').addEventListener('change',()=>this.renderMediaSource());
@@ -173,6 +193,8 @@
             this.$('result-filter').addEventListener('change',()=>this.filterResults());this.$('filtered-report').addEventListener('click',()=>this.download(this.resultFilter));this.$('save').addEventListener('click',()=>this.configure());this.$('validate').addEventListener('click',()=>this.validate());this.$('import').addEventListener('click',()=>this.startImport('all'));this.$('import-create').addEventListener('click',()=>this.startImport('create'));this.$('import-update').addEventListener('click',()=>this.startImport('update'));
             this.$('pause').addEventListener('click',()=>{this.stop=true;this.renderFlow();this.notify(translateUI("Pause requested: the current batch will finish first."));});
             this.$('refresh').addEventListener('click',()=>this.refresh());this.$('retry').addEventListener('click',()=>this.retry());this.$('report').addEventListener('click',()=>this.download());this.$('download-transfer').addEventListener('click',()=>this.$('transfer-export-dialog').showModal());
+            this.$('quick-transfer').addEventListener('click',()=>this.$('transfer-export-dialog').showModal());
+            this.$('quick-rollback').addEventListener('click',()=>this.runJobAction('rollback'));
             this.$('repeat-job').addEventListener('click',()=>this.repeatJob());this.$('publish-job').addEventListener('click',()=>this.runJobAction('publish'));this.$('rollback-job').addEventListener('click',()=>this.runJobAction('rollback'));this.$('resume-job-action').addEventListener('click',()=>this.resumeJobAction());
             this.$('history').addEventListener('change',e=>{if(e.target.value){this.$('workspace-menu').open=false;this.open(e.target.value);}});
             this.$('cleanup-all').addEventListener('change',()=>{this.cleanupSelected=new Set(this.$('cleanup-all').checked?(this.catalog.cleanup_jobs||this.catalog.jobs).map(j=>j.id):[]);this.renderCleanup();});this.$('cleanup-selected').addEventListener('click',()=>this.cleanJobs([...this.cleanupSelected||[]]));
@@ -217,134 +239,549 @@
             void this.checkUpdates();
         }
         storageSetupRequired(){return Boolean(this.setupPending)||( this.storageSetup?.settings?.setup_completed??this.ownSettings?.settings?.setup_completed??this.catalog.setup?.setup_completed??true)===false;}
+        currentSettingsTab(){
+            if(this.activeSettingsTab)return this.activeSettingsTab;
+            const selected=this.doc.querySelector?.('[data-settings-tab][aria-selected="true"]');
+            if(selected?.dataset?.settingsTab)return selected.dataset.settingsTab;
+            return 'storage';
+        }
+        settingsValues(tab){
+            if(tab==='general')return {ui_language:this.$('ui-language')?.value??'auto',update_checks:Boolean(this.$('update-checks')?.checked)};
+            if(tab==='retention'){
+                const raw=String(this.$('setup-days')?.value??'').trim();
+                return {retention_mode:this.retentionModeValue(),retention_days:raw===''?'':Number(raw),default_keep_job:Boolean(this.$('setup-keep-job')?.checked),default_keep_rollback:Boolean(this.$('setup-keep-rollback')?.checked),default_remove_media:Boolean(this.$('setup-remove-media')?.checked)};
+            }
+            if(tab==='diagnostics')return {log_level:this.$('log-level')?.value||'normal'};
+            if(tab==='storage'){
+                const mode=this.$('setup-mode')?.value==='external'?'external':'internal';
+                return {storage_mode:mode,storage_path:mode==='external'?String(this.$('setup-path')?.value??''):'',encrypt_storage:Boolean(this.$('setup-encrypt')?.checked)};
+            }
+            return {};
+        }
+        captureSettingsBaseline(tab){
+            this.settingsBaseline??={};
+            if(tab){this.settingsBaseline[tab]=JSON.parse(JSON.stringify(this.settingsValues(tab)));return;}
+            for(const name of ['general','retention','diagnostics'])this.settingsBaseline[name]=JSON.parse(JSON.stringify(this.settingsValues(name)));
+        }
+        settingsDirty(tab=this.currentSettingsTab()){
+            const base=this.settingsBaseline?.[tab];if(!base)return false;
+            return JSON.stringify(base)!==JSON.stringify(this.settingsValues(tab));
+        }
+        confirmDiscardSettings(tab=this.currentSettingsTab()){
+            if(!this.settingsDirty(tab))return true;
+            if(typeof global.confirm!=='function')return true;
+            return global.confirm(translateUI("Discard unsaved changes?"));
+        }
+        applySettingsValues(tab,values){
+            if(!values)return;
+            if(tab==='general'){
+                if(this.$('ui-language'))this.$('ui-language').value=values.ui_language??'auto';
+                if(this.$('update-checks'))this.$('update-checks').checked=Boolean(values.update_checks);
+            }else if(tab==='retention'){
+                this.applyRetentionSettings({retention_mode:values.retention_mode,retention_days:values.retention_days,default_keep_job:values.default_keep_job,default_keep_rollback:values.default_keep_rollback,default_remove_media:values.default_remove_media});
+                this.renderSetupProgress();
+            }else if(tab==='diagnostics'){
+                if(this.$('log-level'))this.$('log-level').value=values.log_level||'normal';
+                this.renderLogLevelOptions();
+            }else if(tab==='storage'){
+                if(this.$('setup-mode'))this.$('setup-mode').value=values.storage_mode==='external'?'external':'internal';
+                if(this.$('setup-path'))this.$('setup-path').value=values.storage_mode==='external'?(values.storage_path||''):'';
+                if(this.$('setup-encrypt'))this.$('setup-encrypt').checked=Boolean(values.encrypt_storage);
+                if(this.$('setup-exposed'))this.$('setup-exposed').checked=false;
+                if(this.setupCheck)this.setupCheck.direct=false;
+                const settings=this.storageSetup?.settings||this.ownSettings?.settings||{};
+                if(settings.setup_completed!==false)this.folderStatus(translateUI('Current folder: {0}',settings.storage_path||''),'ok');else this.folderStatus(translateUI('Not checked'));
+                this.renderSetupProgress();
+            }
+        }
+        resetSettingsTab(tab){
+            const base=this.settingsBaseline?.[tab];if(!base)return;
+            this.applySettingsValues(tab,base);
+        }
+        updateSettingsDirtyUI(){
+            const active=this.currentSettingsTab();
+            const dirty=active!=='danger'&&this.settingsDirty(active);
+            const badge=this.$('settings-dirty');if(badge)badge.hidden=!dirty;
+            if(dirty&&this.$('settings-saved'))this.$('settings-saved').hidden=true;
+            for(const button of this.settingsTabs||[]){const name=button.dataset.settingsTab;const tabDirty=name!=='danger'&&this.settingsDirty(name);if(tabDirty)button.setAttribute('data-dirty','true');else button.removeAttribute?.('data-dirty');}
+            this.renderSaveButton();
+        }
+        storageMigrationChanged(){return this.settingsDirty('storage');}
+        renderSaveButton(){
+            const button=this.$('setup-save');if(!button)return;
+            const active=this.currentSettingsTab();
+            if(active==='danger'){button.hidden=true;button.disabled=true;return;}
+            const storageActive=active==='storage';
+            const migrating=Boolean(this.setupPending&&this.setupPending.phase!=='probe');
+            const completed=Boolean(this.storageSetup?.settings?.setup_completed);
+            button.hidden=Boolean(storageActive&&migrating);
+            let label='Save changes',disabled=true,blocked=false;
+            if(storageActive){
+                if(!completed)label='Complete setup';
+                else if(this.storageMigrationChanged())label='Switch storage';
+                blocked=Number(this.storageRequirementsBlocked||0)>0;
+                disabled=Boolean(this.busy||!this.storageSetup||migrating||(completed&&!this.settingsDirty('storage')));
+                if(button.classList?.toggle)button.classList.toggle('lb-apply--blocked',blocked);else if(blocked)button.classList?.add?.('lb-apply--blocked');else button.classList?.remove?.('lb-apply--blocked');
+                button.setAttribute?.('aria-disabled',String(blocked||disabled));
+            }else{
+                disabled=Boolean(this.busy||!this.ownSettings||!this.settingsDirty(active));
+                button.classList?.remove?.('lb-apply--blocked');
+                button.setAttribute?.('aria-disabled',String(disabled));
+            }
+            const text=translateUI(label);if(button.textContent!==text)button.textContent=text;
+            button.disabled=disabled;
+        }
+        showSavedStatus(message){
+            const node=this.$('settings-saved');if(!node)return;
+            node.textContent=message||translateUI("Settings saved");node.hidden=false;
+            if(this.savedStatusTimer)global.clearTimeout(this.savedStatusTimer);
+            this.savedStatusTimer=global.setTimeout(()=>{node.hidden=true;this.savedStatusTimer=null;},3000);
+            this.savedStatusTimer?.unref?.();
+        }
+        effectiveRetentionMode(){
+            const values=this.ownSettings?.settings||{};
+            if(['minimal','immediate','extended'].includes(values.retention_mode))return values.retention_mode;
+            if(truthySetting(values.zero_retention))return 'immediate';
+            return (Number(values.retention_days)>1||Boolean(values.default_keep_job)||Boolean(values.default_keep_rollback))?'extended':'minimal';
+        }
+        retentionModeValue(){
+            for(const mode of ['minimal','immediate','extended']){const radio=this.$('setup-retention-'+mode);if(radio?.checked)return mode;}
+            const legacy=this.$('setup-retention-mode')?.value;if(['minimal','immediate','extended'].includes(legacy))return legacy;
+            return 'minimal';
+        }
+        applyRetentionSettings(settings){
+            if(!settings)return;
+            const days=Number(settings.retention_days);const mode=['minimal','immediate','extended'].includes(settings.retention_mode)?settings.retention_mode:(truthySetting(settings.zero_retention)?'immediate':((Number.isFinite(days)&&days>1||settings.default_keep_job||settings.default_keep_rollback)?'extended':'minimal'));
+            for(const name of ['minimal','immediate','extended']){const radio=this.$('setup-retention-'+name);if(radio)radio.checked=name===mode;}
+            const legacy=this.$('setup-retention-mode');if(legacy)legacy.value=mode;
+            for(const card of (this.doc.querySelectorAll?.('[data-retention-card]')||[])){const selected=card.dataset?.retentionCard===mode;card.classList?.toggle?.('lb-retention-card--selected',selected);}
+            if(this.$('setup-days'))this.$('setup-days').value=String(Number.isInteger(days)&&days>=1&&days<=30?days:1);
+            if(this.$('setup-keep-job'))this.$('setup-keep-job').checked=Boolean(settings.default_keep_job);
+            if(this.$('setup-keep-rollback'))this.$('setup-keep-rollback').checked=Boolean(settings.default_keep_rollback);
+            if(this.$('setup-remove-media'))this.$('setup-remove-media').checked=Boolean(settings.default_remove_media);
+            if(this.$('setup-extended'))this.$('setup-extended').hidden=mode!=='extended';
+        }
+        applySettingsForm(settings){
+            if(!settings)return;
+            if(this.$('ui-language'))this.$('ui-language').value=settings.language||settings.ui_language||'auto';
+            if(this.$('update-checks'))this.$('update-checks').checked=settings.update_checks!==false;
+            this.applyRetentionSettings(settings);
+            if(this.$('log-level'))this.$('log-level').value=settings.log_level||'normal';
+            this.renderLogLevelOptions();
+        }
+        renderLogPolicy(level){
+            const policies={off:translateUI("Logging is disabled."),normal:translateUI("Essential operations and errors. Only the current job log is cleared on completion; other job logs are preserved."),maximum:translateUI("Detailed stages, row values and plans, SQL operation types and traces. Only the current job log is cleared on completion."),progressive:translateUI("Maximum detail, accumulating records across jobs.")};
+            const policy=this.$('log-policy');if(policy)policy.textContent=policies[level]||policies.normal;
+            const warning=this.$('log-warning');if(warning)warning.hidden=level!=='progressive';
+            const note=this.$('log-immediate-note');if(note)note.hidden=this.effectiveRetentionMode()!=='immediate';
+        }
+        renderLogLevelOptions(){
+            const select=this.$('log-level');if(!select)return;
+            const immediate=this.effectiveRetentionMode()==='immediate';
+            const unavailable=translateUI("Available only with Minimal or Extended retention.");
+            if(select.options)for(const option of select.options){
+                if(option.value!=='maximum'&&option.value!=='progressive')continue;
+                option.disabled=immediate;
+                if(option.title!==undefined||immediate)option.title=immediate?unavailable:'';
+            }
+            if(immediate&&['maximum','progressive'].includes(select.value))select.value='normal';
+            const note=this.$('log-immediate-note');if(note)note.hidden=!immediate;
+            this.renderLogPolicy(select.value||'normal');
+        }
+        settingsFieldChanged(event){
+            if(this.busy||!this.ownSettings)return;
+            const target=event?.target,id=target?.id||'';
+            const active=this.currentSettingsTab();
+            if(active==='storage'){
+                if(id==='lb-setup-mode'||id==='lb-setup-path'){
+                    if(this.$('setup-exposed'))this.$('setup-exposed').checked=false;
+                    if(this.setupCheck)this.setupCheck.direct=false;
+                }
+                this.folderStatus(translateUI('Not checked'));
+            }
+            this.settingsFeedback('');
+            if(active==='storage'||active==='retention'){
+                if(active==='retention'&&(id==='lb-setup-days'||target?.name==='retention_mode'))this.renderSetupProgress();
+                else this.renderSetupProgress();
+            }else if(active==='diagnostics'){
+                this.renderLogLevelOptions();
+            }
+            this.updateSettingsDirtyUI();
+        }
+        async saveSettings(){
+            if(this.busy)return false;
+            const active=this.currentSettingsTab();
+            if(active==='storage'){await this.saveStorageSetup();return true;}
+            if(!this.ownSettings)return false;
+            if(active==='general')return this.saveGeneralSettings();
+            if(active==='retention')return this.saveRetentionSettings();
+            if(active==='diagnostics')return this.saveDiagnosticsSettings();
+            return false;
+        }
+        async saveGeneralSettings(){
+            const values=this.settingsValues('general');
+            const previous=this.ownSettings?.settings||{};
+            await this.task(async()=>{
+                const data=await this.api('savesettings',{settings:values});
+                this.applySavedSettings(data);
+                if(this.$('ui-language'))this.$('ui-language').value=data.settings.language||values.ui_language;
+                if(this.$('update-checks'))this.$('update-checks').checked=data.settings.update_checks!==false;
+                this.captureSettingsBaseline('general');
+                this.settingsFeedback('');
+                const languageChanged=(previous.language||'auto')!==(data.settings.language||'auto')||(values.ui_language!==(previous.language||'auto'));
+                if(languageChanged){this.reloadForLanguage();return;}
+                const wasChecks=previous.update_checks!==false,nowChecks=data.settings.update_checks!==false;
+                if(wasChecks!==nowChecks){
+                    this.updateAlertDismissed=false;this.updateCheckToken=(this.updateCheckToken||0)+1;
+                    if(nowChecks){if(typeof this.checkUpdates==='function')void this.checkUpdates();}
+                    else if(this.$('version'))this.ignoredUpdateBadge();
+                }
+                this.showSavedStatus();
+            },'settings');
+            if(this.ownSettings&&!this.settingsDirty('general'))this.updateSettingsDirtyUI();
+            return true;
+        }
+        reloadForLanguage(){
+            try{
+                const state=this.job?{id:this.job.id,revision:this.job.revision,draft:this.job.settings_editable?this.settings():null,dirty:Boolean(this.dirty),tab:this.activeTab,filter:this.resultFilter}:null;
+                if(state&&global.sessionStorage)global.sessionStorage.setItem('listingbridge.languageResume',JSON.stringify(state));
+            }catch(error){if(this.dirty)throw error;}
+            if(!global.location)return;
+            if(typeof global.location.assign==='function'){const url=new URL(global.location.href);if(this.job)url.searchParams.set('rw_job',this.job.id);global.location.assign(url.href);}
+            else if(typeof global.location.reload==='function')global.location.reload();
+        }
+        async saveRetentionSettings(){
+            const values=this.settingsValues('retention');
+            if(!['minimal','immediate','extended'].includes(values.retention_mode)){this.settingsFeedback(translateUI("Invalid retention mode."),true,'setup-retention-minimal');return false;}
+            let days=values.retention_days;
+            const validDays=Number.isInteger(days)&&days>=1&&days<=30;
+            if(values.retention_mode==='extended'&&!validDays){this.settingsFeedback(translateUI("Retention days must be a whole number from 1 to 30."),true,'setup-days');return false;}
+            if(!validDays)days=Number(this.settingsBaseline?.retention?.retention_days)||Number(this.ownSettings?.settings?.retention_days)||1;
+            const payload={retention_mode:values.retention_mode,retention_days:days,default_keep_job:values.default_keep_job,default_keep_rollback:values.default_keep_rollback,default_remove_media:values.default_remove_media};
+            let saved=true;
+            await this.task(async()=>{
+                const data=await this.api('savesettings',{settings:payload});
+                this.applySavedSettings(data);
+                this.applyRetentionSettings(data.settings);
+                if(this.$('log-level'))this.$('log-level').value=data.settings.log_level||'normal';
+                this.settingsFeedback('');
+                this.captureSettingsBaseline('retention');this.captureSettingsBaseline('diagnostics');
+                this.renderLogLevelOptions();
+                this.renderStorageCurrent();this.renderStoragePreview();
+                this.updateSettingsDirtyUI();
+                this.showSavedStatus();
+            },'settings');
+            if(this.operationFailed)saved=false;
+            return saved;
+        }
+        async saveDiagnosticsSettings(){
+            const level=this.$('log-level')?.value||'normal';
+            if(this.effectiveRetentionMode()==='immediate'&&['maximum','progressive'].includes(level)){this.settingsFeedback(translateUI("No retention allows only Off or Normal logging."),true,'log-level');return false;}
+            await this.task(async()=>{
+                const data=await this.api('savesettings',{settings:{log_level:level}});
+                this.applySavedSettings(data);
+                if(this.$('log-level'))this.$('log-level').value=data.settings.log_level||level;
+                this.captureSettingsBaseline('diagnostics');
+                this.settingsFeedback('');
+                this.renderLogLevelOptions();
+                this.updateSettingsDirtyUI();
+                this.showSavedStatus();
+            },'settings');
+            return true;
+        }
+        applySavedSettings(data){
+            if(!data?.settings)return;
+            this.ownSettings=this.ownSettings||{};
+            this.ownSettings.settings=data.settings;
+            if(data.log)this.ownSettings.log=data.log;
+            if(this.storageSetup)this.storageSetup.settings=data.settings;
+        }
         closeOwnSettings(){
             if(this.storageSetupRequired()){
-                const tab=this.doc.querySelector('[data-settings-tab=storage_setup]');if(tab&&this.selectSettingsTab)this.selectSettingsTab(tab);
-                const notice=this.$('setup-required');if(notice){notice.hidden=false;notice.focus();notice.scrollIntoView({block:'nearest'});}return false;
+                if(this.currentSettingsTab()!=='storage'){const tab=this.doc.querySelector?.('[data-settings-tab="storage"]');if(tab&&this.selectSettingsTab)this.selectSettingsTab(tab);else if(this.activeSettingsTab==='storage')this.renderSetupProgress();}
+                const notice=this.$('setup-required');if(notice){notice.hidden=false;notice.focus?.();notice.scrollIntoView?.({block:'nearest'});}
+                return false;
             }
-            if(this.busy)return false;this.$('settings-dialog').close();return true;
+            if(this.busy)return false;
+            const active=this.currentSettingsTab();
+            if(!this.confirmDiscardSettings(active))return false;
+            if(this.settingsDirty(active))this.resetSettingsTab(active);
+            this.$('settings-dialog').close();
+            const target=this.settingsReturnFocus||this.$('open-settings');
+            this.settingsReturnFocus=null;
+            target?.focus?.();
+            return true;
         }
-        settingsFeedback(message,error=false){const node=this.$('settings-feedback');node.textContent=message;node.hidden=!message;node.dataset.error=String(error);}
+        settingsFeedback(message,error=false,focusId=''){
+            const node=this.$('settings-feedback');if(!node)return;
+            if(node.textContent!==String(message??''))node.textContent=String(message??'');
+            node.hidden=!message;
+            if(node.dataset)node.dataset.error=String(Boolean(error));
+            if(node.setAttribute)node.setAttribute('role',error?'alert':'status');
+            const clear=id=>{const field=this.$(id);if(!field?.removeAttribute)return;if(field.getAttribute?.('aria-invalid')==='true')field.removeAttribute('aria-invalid');};
+            for(const id of ['setup-days','setup-path','setup-mode','log-level','ui-language','setup-retention-minimal'])clear(id);
+            if(message&&error){
+                if(focusId){const field=this.$(focusId);if(field){field.setAttribute?.('aria-invalid','true');field.focus?.();}}
+                else if(node.focus)node.focus();
+            }
+        }
         async openOwnSettings(tabName=''){
-            if(this.busy)return;const dialog=this.$('settings-dialog'),tab=tabName?this.doc.querySelector('[data-settings-tab='+tabName+']'):null;
-            if(tab)dialog.classList.add('lb-settings--booting');dialog.showModal();this.settingsFeedback('');
-            try{await this.task(async()=>{const data=await this.api('getsettings');this.ownSettings=data;this.purgeState=data.purge;try{data.storage=(await this.api('storageinfo')).storage;}catch(error){this.settingsFeedback(error.message,true);}this.$('update-checks').checked=data.settings.update_checks!==false;this.$('log-level').value=data.settings.log_level||'normal';this.renderOwnSettings();if(data.storage)this.renderStorage(data.storage);},'settings');
-            if(tab&&this.selectSettingsTab){this.selectSettingsTab(tab);await this.storageLoading;}}finally{dialog.classList.remove('lb-settings--booting');}
+            if(this.busy)return;
+            const requested=tabName?(tabName==='storage_setup'?'storage':tabName):'general';
+            this.activeSettingsTab=requested;this.settingsBaseline={};this.storageSavedInPlace=false;
+            const dialog=this.$('settings-dialog');if(!dialog)return;
+            let tab=null;
+            if(tabName){
+                const lookup=tabName==='storage_setup'?'[data-settings-tab="storage"],[data-settings-tab="storage_setup"]':'[data-settings-tab="'+tabName+'"]';
+                tab=this.doc.querySelector?.(lookup)||null;
+            }
+            const activeElement=this.doc.activeElement;
+            this.settingsReturnFocus=(activeElement&&activeElement!==this.doc.body?activeElement:null)||this.$('open-settings')||null;
+            if(tab)dialog.classList?.add('lb-settings--booting');
+            dialog.showModal();
+            const existing=this.settingsBaseline;
+            this.settingsFeedback('');
+            try{
+                await this.task(async()=>{
+                    const data=await this.api('getsettings');this.ownSettings=data;this.purgeState=data.purge;
+                    try{data.storage=(await this.api('storageinfo')).storage;}catch(error){this.settingsFeedback(error.message,true);}
+                    this.applySettingsForm(data.settings);
+                    this.captureSettingsBaseline();
+                    this.renderOwnSettings();if(data.storage)this.renderStorage(data.storage);
+                },'settings');
+                if(tab&&this.selectSettingsTab){this.selectSettingsTab(tab);if(this.storageLoading)await this.storageLoading;}
+                else this.updateSettingsDirtyUI();
+            }finally{
+                dialog.classList?.remove('lb-settings--booting');
+                if(tab&&!this.operationFailed)tab.focus?.();
+                const required=this.$('setup-required');if(required&&!required.hidden&&!this.operationFailed)required.focus?.();
+            }
         }
-        storageOptions(){return {mode:this.$('setup-mode').value,path:this.$('setup-path').value,encrypt:this.$('setup-encrypt').checked,zero:this.$('setup-zero').checked,days:Number(this.$('setup-days').value),keep_job:this.$('setup-keep-job').checked,keep_rollback:this.$('setup-keep-rollback').checked,remove_media:this.$('setup-remove-media').checked};}
-        storageChoiceSignature(){const options=this.storageOptions();return JSON.stringify([options.mode,options.path,options.encrypt,this.$('setup-exposed').checked]);}
+        storageOptions(){
+            const saved=this.storageSetup?.settings||this.ownSettings?.settings||{};
+            const mode=this.$('setup-mode')?.value==='external'?'external':'internal';
+            const retentionMode=['minimal','immediate','extended'].includes(saved.retention_mode)?saved.retention_mode:(truthySetting(saved.zero_retention)?'immediate':((Number(saved.retention_days)>1||Boolean(saved.default_keep_job)||Boolean(saved.default_keep_rollback))?'extended':'minimal'));
+            const days=Number(saved.retention_days);
+            return {mode,path:this.$('setup-path')?.value||'',encrypt:Boolean(this.$('setup-encrypt')?.checked),retention_mode:retentionMode,days:Number.isInteger(days)&&days>=1&&days<=30?days:1,keep_job:Boolean(saved.default_keep_job),keep_rollback:Boolean(saved.default_keep_rollback),remove_media:Boolean(saved.default_remove_media)};
+        }
+        storageChoiceSignature(){const options=this.storageOptions();return JSON.stringify([options.mode,options.path,options.encrypt,this.$('setup-exposed')?.checked]);}
         storageRequirements(){
-            const missing=!this.$('setup-mode').value;
-            const exposed=this.setupCheck?.direct&&this.$('setup-encrypt').checked&&!this.$('setup-exposed').checked;
+            const missing=!this.$('setup-mode')?.value;
+            const exposed=this.setupCheck?.direct&&this.$('setup-encrypt')?.checked&&!this.$('setup-exposed')?.checked;
             return [{block:'req-location',control:'setup-mode',active:missing,pending:missing},
                 {block:'req-exposure',control:'setup-exposed',active:Boolean(exposed),pending:true}];
         }
         folderStatus(message,state=''){
-            const node=this.$('setup-diagnostics');
+            const node=this.$('setup-diagnostics');if(!node)return;
             node.textContent=message;
-            node.dataset.state=state;
+            if(node.dataset)node.dataset.state=state;
         }
         requiredSettingLabels(){return this.config.requiredLabels||translationOptions.requiredLabels||{};}
-
+        renderStorageCurrent(){
+            const settings=this.storageSetup?.settings||this.ownSettings?.settings||{};
+            const completed=settings.setup_completed!==false;
+            const mode=settings.storage_mode==='external'?'external':'internal';
+            const encrypted=Boolean(settings.encrypt_storage);
+            const state=this.$('storage-current-state');
+            if(state)state.textContent=completed?(encrypted?translateUI("Configured · encrypted"):translateUI("Configured · not encrypted")):translateUI("Setup not completed");
+            const path=this.$('storage-current-path');
+            if(path)path.textContent=completed&&mode==='external'?(settings.storage_path||'-'):translateUI("Inside the site vault");
+            const protection=this.$('storage-current-protection');
+            if(protection)protection.textContent=translateUI("Encryption: {0}",encrypted?translateUI("On"):translateUI("Off"));
+            const card=this.$('storage-current');if(card?.dataset){card.dataset.state=completed?'configured':'setup';card.dataset.mode=mode;}
+        }
+        storageLocationLabel(mode,path,encrypted){
+            const location=mode==='external'?(path||translateUI("Outside the site")):translateUI("Inside the site vault");
+            return location+' · '+(encrypted?translateUI("Encrypted"):translateUI("Not encrypted"));
+        }
+        renderStoragePreview(){
+            const node=this.$('storage-preview');if(!node)return;
+            const dirty=this.settingsDirty('storage');node.hidden=!dirty;if(!dirty){node.textContent='';return;}
+            const settings=this.storageSetup?.settings||this.ownSettings?.settings||{};
+            const completed=settings.setup_completed!==false;
+            const values=this.settingsValues('storage');
+            if(!completed){node.textContent=translateUI("First-time setup will create and verify the selected storage.");return;}
+            const from=this.storageLocationLabel(settings.storage_mode==='external'?'external':'internal',settings.storage_path||'',Boolean(settings.encrypt_storage));
+            const to=this.storageLocationLabel(values.storage_mode,values.storage_path,values.encrypt_storage);
+            node.textContent=translateUI("Storage will switch from {0} to {1}. Files are copied and verified before cleanup.",from,to);
+        }
         renderStorageRequirements(){
             const labels=this.requiredSettingLabels(),requirements=this.storageRequirements();let count=0;
-            for(const item of requirements){const block=this.$(item.block);if(!block)continue;const pending=item.active&&item.pending;if(pending)count++;block.classList.toggle('lb-req--pending',pending);block.classList.remove('lb-req--done');if(!pending)block.classList.remove('lb-req--pulse');const badge=block.querySelector('.lb-req__badge');badge.hidden=!item.active;badge.textContent=pending?labels.required:'';this.$(item.control).setAttribute('aria-invalid',String(pending));}
-            const apply=this.$('setup-save');apply.disabled=Boolean(this.busy||!this.storageSetup||this.setupPending&&this.setupPending.phase!=='probe');
-            apply.textContent=this.storageSetup?.settings?.setup_completed?translateUI('Save changes'):translateUI('Complete setup');
-            apply.classList.toggle('lb-apply--blocked',count>0);apply.setAttribute('aria-disabled',String(count>0||apply.disabled));return requirements.filter(item=>item.active&&item.pending);
+            for(const item of requirements){
+                const block=this.$(item.block);if(!block)continue;
+                const pending=item.active&&item.pending;if(pending)count++;
+                block.classList?.toggle?.('lb-req--pending',pending);block.classList?.remove?.('lb-req--done');
+                if(!pending)block.classList?.remove?.('lb-req--pulse');
+                if(item.block==='req-exposure')block.hidden=!(this.setupCheck?.direct&&this.$('setup-encrypt')?.checked);
+                const badge=block.querySelector?.('.lb-req__badge');
+                if(badge){badge.hidden=!item.active;badge.textContent=pending?(labels?.required||translateUI('Required')):'';}
+                this.$(item.control)?.setAttribute?.('aria-invalid',String(pending));
+            }
+            this.storageRequirementsBlocked=count;
+            this.renderSaveButton();
+            return requirements.filter(item=>item.active&&item.pending);
         }
-        pulseStorageRequirements(){this.renderStorageRequirements();for(const item of this.storageRequirements().filter(item=>item.active&&item.pending)){const block=this.$(item.block);block.classList.remove('lb-req--pulse');void block.offsetWidth;block.classList.add('lb-req--pulse');}}
-        blockStorageApply(){const pending=this.renderStorageRequirements();if(!pending.length)return false;for(const item of pending){const block=this.$(item.block);block.classList.remove('lb-shake','lb-req--pulse');void block.offsetWidth;block.classList.add('lb-shake');block.addEventListener('animationend',()=>block.classList.remove('lb-shake'),{once:true});}this.$(pending[0].control).focus();return true;}
+        pulseStorageRequirements(){this.renderStorageRequirements();for(const item of this.storageRequirements().filter(item=>item.active&&item.pending)){const block=this.$(item.block);if(!block?.classList)continue;block.classList.remove('lb-req--pulse');void block.offsetWidth;block.classList.add('lb-req--pulse');}}
+        blockStorageApply(){const pending=this.renderStorageRequirements();if(!pending.length)return false;for(const item of pending){const block=this.$(item.block);if(!block?.classList)continue;block.classList.remove('lb-shake','lb-req--pulse');void block.offsetWidth;block.classList.add('lb-shake');block.addEventListener?.('animationend',()=>block.classList.remove('lb-shake'),{once:true});}this.$(pending[0].control)?.focus?.();return true;}
         async prepareStorageProtection(){
             if(this.setupPending){if(this.setupPending.phase==='cleanup')throw new Error(translateUI('The verified storage switch is committed. Resume cleanup to finish; stopping now is unavailable.'));await this.api('storagestop',{setup_token:this.setupPending.token});this.setupPending=null;}
             this.settingsFeedback('');
-            this.folderStatus(translateUI('Checking folder…'));
-            const options=this.storageOptions();this.setupCheck={signature:this.storageChoiceSignature(),options:JSON.stringify(options),valid:false,direct:false};this.setupPending=(await this.api('storagebegin',{options})).setup;this.storageSavedInPlace=Boolean(this.setupPending.unchanged);
-            this.folderStatus(translateUI('Folder available: {0}',this.setupPending.path),'ok');
+            this.folderStatus(translateUI('Checking folder.'));
+            const options=this.storageOptions();this.setupCheck={signature:this.storageChoiceSignature(),options:JSON.stringify(options),valid:false,direct:false};this.setupPending=(await this.api('storagebegin',{options})).setup;this.storageSavedInPlace=Boolean(this.setupPending?.unchanged);
+            if(this.setupPending?.settings)this.applySavedSettings({settings:this.setupPending.settings});
+            if(this.setupPending?.path)this.folderStatus(translateUI('Folder available: {0}',this.setupPending.path),'ok');
             this.renderSetupProgress();
-            if(this.setupPending.phase==='probe')await this.checkStorageProbe(this.setupPending);
-            this.setupCheck.valid=true;this.renderStorageRequirements();
-        }
-        async loadStorageSetup(refresh=false){if(this.storageSetup&&!refresh){this.renderSetupProgress();return;}await this.task(async()=>{const data=await this.api('storageprobe');this.storageSetup=data.setup;this.setupPending=data.setup.pending;const settings=data.setup.settings;this.$('setup-mode').value=settings.storage_mode==='external'?'external':'internal';this.$('setup-path').value=settings.storage_mode==='external'?settings.storage_path:'';this.$('setup-path').disabled=this.$('setup-mode').value!=='external';if(this.setupPending){
-                this.$('setup-mode').value=this.setupPending.mode||settings.storage_mode;
-                this.$('setup-path').value=this.setupPending.mode==='external'?this.setupPending.path:'';
-                this.folderStatus(this.setupPending.path);
-            }else if(settings.setup_completed){
-                this.folderStatus(this.showStorageSuccess?translateUI('Settings saved. Using folder: {0}',settings.storage_path):translateUI('Current folder: {0}',settings.storage_path),'ok');
-                if(this.showStorageSuccess){
-                    this.showStorageSuccess=false;
-                    const toast=this.$('setup-toast');
-                    toast.textContent=translateUI('Settings saved');
-                    toast.hidden=false;
-                    global.setTimeout(()=>toast.hidden=true,3000);
-                }
-            }else this.folderStatus(translateUI('Not checked'));
-            this.$('setup-path').placeholder=data.setup.external.path;
-            this.$('setup-encrypt').checked=settings.encrypt_storage;this.$('setup-encrypt').disabled=!data.setup.encryption;this.$('setup-zero').checked=settings.zero_retention;this.$('setup-days').value=String(settings.retention_days);this.$('setup-keep-job').checked=settings.default_keep_job;this.$('setup-keep-rollback').checked=settings.default_keep_rollback;this.$('setup-remove-media').checked=settings.default_remove_media;this.setupSavedChoice=this.storageChoiceSignature();this.renderSetupProgress();},'settings');}
-        renderSetupProgress(){
-            const state=this.setupPending;
-            const external=this.$('setup-mode').value==='external';
-            const migrating=Boolean(state&&state.phase!=='probe');
-            const locked=this.busy||migrating;
-            if(this.$('setup-path-field'))this.$('setup-path-field').hidden=!external;
-            this.$('setup-resume').hidden=!migrating||this.busy;
-            this.$('setup-stop').hidden=!state;
-            this.$('setup-stop').disabled=state?.phase==='cleanup'||this.busy;
-            this.$('setup-pause').hidden=!(migrating&&this.busy&&this.operation==='storage_setup');
-            this.$('setup-save').hidden=migrating;
-            for(const id of ['setup-mode','setup-encrypt','setup-exposed','setup-zero','setup-days','setup-keep-job','setup-keep-rollback','setup-remove-media']){
-                this.$(id).disabled=locked||(id==='setup-encrypt'&&this.storageSetup?.encryption===false);
-            }
-            this.$('setup-path').disabled=locked||!external;
-            const progress=this.$('setup-progress');
-            if(!state)progress.textContent='';
-            else if(state.phase==='probe')progress.textContent=this.busy?translateUI('Checking protection…'):'';
-            else if(state.phase==='cleanup')progress.textContent=translateUI('Cleaning up: {0} of {1}',state.done||0,state.total||0);
-            else if(state.phase==='complete')progress.textContent=translateUI('Saving…');
-            else progress.textContent=translateUI('Moving files: {0} of {1}',state.done||0,state.total||0);
+            if(this.setupPending?.phase==='probe')await this.checkStorageProbe(this.setupPending);
+            if(this.setupCheck)this.setupCheck.valid=true;
             this.renderStorageRequirements();
         }
-        async checkStorageProbe(state){this.renderSetupProgress();let status=0,readable=true;try{const response=await global.fetch(state.url,{cache:'no-store',credentials:'omit',redirect:'error'});status=response.status;readable=response.ok&&(await response.text()).includes(state.marker);}catch{}if(this.setupCheck)this.setupCheck.direct=!(status===403||status===404)||readable;this.renderStorageRequirements();const data=await this.api('storageconfirm',{setup_token:state.token,http_status:status,readable:readable?1:0,acknowledge:this.$('setup-exposed').checked?1:0});this.setupPending=data.setup;this.renderSetupProgress();}
-        async advanceStorageSetup(){this.setupPaused=false;if(this.setupPending.phase==='probe')await this.checkStorageProbe(this.setupPending);while(this.setupPending.phase!=='complete'&&!this.setupPaused){this.setupPending=(await this.api('storagebatch',{setup_token:this.setupPending.token})).setup;this.renderSetupProgress();}if(this.setupPending.phase==='complete'&&this.storageSavedInPlace){this.setupPending=null;return;}
-            if(this.setupPending.phase==='complete'){this.setupPending=null;try{global.sessionStorage.setItem('lb-saved:'+global.location.pathname,'1');}catch{}
-                global.location.reload();}}
-        async saveStorageSetup(){if(this.blockStorageApply())return;this.storageSavedInPlace=false;await this.task(async()=>{await this.prepareStorageProtection();await this.advanceStorageSetup();},'storage_setup');this.renderSetupProgress();
+        async loadStorageSetup(refresh=false){
+            if(this.storageSetup&&!refresh){this.renderSetupProgress();return;}
+            const load=async()=>{
+                const data=await this.api('storageprobe');this.storageSetup=data.setup;this.setupPending=data.setup.pending;
+                const settings=data.setup.settings||{};
+                const mode=this.setupPending?((this.setupPending.mode||settings.storage_mode)==='external'?'external':'internal'):(settings.storage_mode==='external'?'external':'internal');
+                if(this.$('setup-mode'))this.$('setup-mode').value=mode;
+                if(this.$('setup-path'))this.$('setup-path').value=(this.setupPending?this.setupPending.path:settings.storage_path)||'';
+                if(this.setupPending){
+                    this.folderStatus(this.setupPending.path||'');
+                }else if(settings.setup_completed){
+                    this.folderStatus(this.showStorageSuccess?translateUI('Settings saved. Using folder: {0}',settings.storage_path||''):translateUI('Current folder: {0}',settings.storage_path||''),'ok');
+                    if(this.showStorageSuccess){
+                        this.showStorageSuccess=false;
+                        const toast=this.$('setup-toast');
+                        if(toast){toast.textContent=translateUI('Settings saved');toast.hidden=false;global.setTimeout(()=>toast.hidden=true,3000);}
+                    }
+                }else this.folderStatus(translateUI('Not checked'));
+                if(this.$('setup-path'))this.$('setup-path').placeholder=data.setup.external?.path||'';
+                if(this.$('setup-encrypt')){this.$('setup-encrypt').checked=Boolean(settings.encrypt_storage);this.$('setup-encrypt').disabled=this.storageSetup?.encryption===false;}
+                this.applyRetentionSettings(settings);
+                if(this.setupPending){
+                    if(this.$('setup-mode'))this.$('setup-mode').value=this.setupPending.mode==='external'?'external':'internal';
+                    if(this.$('setup-path'))this.$('setup-path').value=this.setupPending.mode==='external'?(this.setupPending.path||''):'';
+                }
+                this.setupCheck=null;
+                this.captureSettingsBaseline('storage');
+                this.renderSetupProgress();
+                this.updateSettingsDirtyUI();
+            };
+            if(this.busy)await load();else await this.task(load,'settings');
+        }
+        renderSetupProgress(){
+            const state=this.setupPending;
+            const external=this.$('setup-mode')?.value==='external';
+            const migrating=Boolean(state&&state.phase!=='probe');
+            const locked=this.busy||migrating;
+            const retention=this.retentionModeValue();
+            if(this.$('setup-path-field'))this.$('setup-path-field').hidden=!external;
+            if(this.$('setup-resume'))this.$('setup-resume').hidden=!migrating||this.busy;
+            if(this.$('setup-stop')){this.$('setup-stop').hidden=!state;this.$('setup-stop').disabled=state?.phase==='cleanup'||this.busy;}
+            if(this.$('setup-pause'))this.$('setup-pause').hidden=!(migrating&&this.busy&&this.operation==='storage_setup');
+            const encryptDisabled=locked||this.storageSetup?.encryption===false;
+            for(const [id,disabled] of [['setup-mode',locked],['setup-encrypt',encryptDisabled],['setup-exposed',locked],['setup-remove-media',locked||!this.storageSetup]]){
+                const node=this.$(id);if(node)node.disabled=disabled;
+            }
+            for(const mode of ['minimal','immediate','extended']){const radio=this.$('setup-retention-'+mode);if(radio)radio.disabled=locked||!this.storageSetup;}
+            if(this.$('setup-path'))this.$('setup-path').disabled=locked||!external;
+            for(const id of ['setup-days','setup-keep-job','setup-keep-rollback']){const node=this.$(id);if(node)node.disabled=locked||!this.storageSetup||retention!=='extended';}
+            if(this.$('setup-extended'))this.$('setup-extended').hidden=retention!=='extended';
+            for(const card of (this.doc.querySelectorAll?.('[data-retention-card]')||[]))card.classList?.toggle?.('lb-retention-card--selected',card.dataset?.retentionCard===retention);
+            for(const node of (this.doc.querySelectorAll?.('[data-retention-hint]')||[]))if(node.hidden!==undefined)node.hidden=node.dataset?.retentionHint!==retention;
+            const progress=this.$('setup-progress');
+            if(progress){
+                if(!state)progress.textContent='';
+                else if(state.phase==='probe')progress.textContent=this.busy?translateUI('Checking protection.'):'';
+                else if(state.phase==='cleanup')progress.textContent=translateUI('Cleaning up: {0} of {1}',state.done||0,state.total||0);
+                else if(state.phase==='complete')progress.textContent=translateUI('Saving.');
+                else progress.textContent=translateUI('Moving files: {0} of {1}',state.done||0,state.total||0);
+            }
+            this.renderStorageCurrent();this.renderStoragePreview();this.renderStorageRequirements();
+        }
+        async checkStorageProbe(state){
+            this.renderSetupProgress();let status=0,readable=true;
+            try{const response=await global.fetch(state.url,{cache:'no-store',credentials:'omit',redirect:'error'});status=response.status;readable=response.ok&&(await response.text()).includes(state.marker);}catch{}
+            if(this.setupCheck)this.setupCheck.direct=!(status===403||status===404)||readable;
+            this.renderStorageRequirements();
+            const data=await this.api('storageconfirm',{setup_token:state.token,http_status:status,readable:readable?1:0,acknowledge:this.$('setup-exposed')?.checked?1:0});
+            this.setupPending=data.setup;this.renderSetupProgress();
+        }
+        async advanceStorageSetup(){
+            this.setupPaused=false;if(this.setupPending?.phase==='probe')await this.checkStorageProbe(this.setupPending);
+            while(this.setupPending&&this.setupPending.phase!=='complete'&&!this.setupPaused){this.setupPending=(await this.api('storagebatch',{setup_token:this.setupPending.token})).setup;this.renderSetupProgress();}
+            if(this.setupPending?.phase==='complete'&&this.storageSavedInPlace){this.setupPending=null;return;}
+            if(this.setupPending?.phase==='complete'){
+                this.setupPending=null;
+                try{global.sessionStorage.setItem('lb-saved:'+global.location.pathname,'1');}catch{}
+                global.location.reload();
+            }
+        }
+        async saveStorageSetup(){
+            if(this.blockStorageApply())return false;
+            this.storageSavedInPlace=false;
+            await this.task(async()=>{await this.prepareStorageProtection();await this.advanceStorageSetup();},'storage_setup');
+            this.renderSetupProgress();
             if(this.storageSavedInPlace){
-                // Nothing was moved, so refresh the form and log level in place instead of reloading the page.
                 this.storageSavedInPlace=false;this.showStorageSuccess=true;
-                await this.task(async()=>{const data=await this.api('getsettings');this.ownSettings={...this.ownSettings,...data};this.$('log-level').value=data.settings.log_level||'normal';this.renderOwnSettings();},'settings');
-                await this.loadStorageSetup(true);
-            }}
-        async resumeStorageSetup(){this.settingsFeedback('');this.folderStatus(this.setupPending.path);await this.task(()=>this.advanceStorageSetup(),'storage_setup');this.renderSetupProgress();}
+                await this.task(async()=>{
+                    const data=await this.api('getsettings');
+                    if(data.settings)this.applySavedSettings(data);
+                    if(data.purge!==undefined)this.purgeState=data.purge;
+                    if(this.$('log-level'))this.$('log-level').value=data.settings?.log_level||'normal';
+                    if(this.$('ui-language')&&data.settings)this.$('ui-language').value=data.settings.language||data.settings.ui_language||'auto';
+                    if(this.$('update-checks')&&data.settings)this.$('update-checks').checked=data.settings.update_checks!==false;
+                    this.captureSettingsBaseline('general');this.captureSettingsBaseline('retention');this.captureSettingsBaseline('diagnostics');
+                    this.renderLogLevelOptions();this.renderOwnSettings();
+                    await this.loadStorageSetup(true);
+                    this.showSavedStatus(translateUI("Storage settings saved"));
+                },'settings');
+                this.updateSettingsDirtyUI();
+            }
+            return true;
+        }
+        async resumeStorageSetup(){this.settingsFeedback('');this.folderStatus(this.setupPending?.path||'');await this.task(()=>this.advanceStorageSetup(),'storage_setup');this.renderSetupProgress();}
         async stopStorageSetup(){await this.task(async()=>{await this.api('storagestop',{setup_token:this.setupPending.token});this.setupPending=null;this.setupCheck=null;this.settingsFeedback('');this.folderStatus(translateUI('Not checked'));this.renderSetupProgress();},'settings');}
         renderOwnSettings(){
-            if(!this.$('settings-dialog')?.showModal)return;
-            this.$('open-settings').disabled=this.busy;this.$('settings-close').disabled=this.busy;if(this.$('setup-required'))this.$('setup-required').hidden=!this.storageSetupRequired();
-            for(const id of ['storage-mode','log-level','debug-download','debug-reset','storage-refresh','storage-clean','storage-reset-logs','update-checks'])this.$(id).disabled=this.busy||!this.ownSettings;
-            this.$('ui-language').disabled=this.busy;
-            this.$('debug-size').textContent=this.ownSettings?translateUI("Log size: {0} KB",Math.ceil((this.ownSettings.log?.bytes||0)/1024)):'';
-            const level=this.ownSettings?.settings.log_level||'normal';
-            const policies={off:translateUI("Logging is disabled."),normal:translateUI("Essential operations and errors. Only the current job log is cleared on completion; other job logs are preserved."),maximum:translateUI("Detailed stages, row values and plans, SQL operation types and traces. Only the current job log is cleared on completion."),progressive:translateUI("Maximum detail, accumulating records across jobs.")};
-            this.$('log-policy').textContent=policies[level];this.$('log-warning').hidden=level!=='progressive';
-            this.$('storage-pause').hidden=!(this.busy&&this.operation==='storage');
+            const dialog=this.$('settings-dialog');if(!dialog?.showModal)return;
+            const setDisabled=(id,disabled)=>{const node=this.$(id);if(node)node.disabled=disabled;};
+            setDisabled('open-settings',this.busy);setDisabled('settings-close',this.busy);
+            if(this.$('setup-required'))this.$('setup-required').hidden=!this.storageSetupRequired();
+            for(const id of ['log-level','debug-download','debug-reset','storage-refresh','storage-clean','update-checks'])setDisabled(id,this.busy||!this.ownSettings);
+            setDisabled('ui-language',this.busy);
+            if(this.$('debug-size'))this.$('debug-size').textContent=this.ownSettings?translateUI("Log size: {0} KB",Math.ceil((this.ownSettings.log?.bytes||0)/1024)):'';
+            const level=this.ownSettings?.settings?.log_level||this.$('log-level')?.value||'normal';
+            if(this.$('log-level')&&!this.busy)this.$('log-level').value=level;
+            this.renderLogLevelOptions();
+            if(this.$('storage-pause'))this.$('storage-pause').hidden=!(this.busy&&this.operation==='storage');
             const state=this.purgeState,preview=state?.phase==='preview',active=state?.phase==='running',recovery=state?.phase==='recovery';
-            this.$('purge-preview').disabled=this.busy||active;
-            this.$('purge-confirm').hidden=!preview;
-            for(const id of ['purge-phrase','purge-ack'])this.$(id).disabled=this.busy;
-            this.$('purge-start').hidden=!preview&&!active;
-            this.$('purge-start').disabled=this.busy||!state||(preview&&(this.$('purge-phrase').value!=='DELETE ALL JREVIEWS'||!this.$('purge-ack').checked))||(active&&this.ownSettings?.actor!==state.actor);
-            this.$('purge-start').textContent=active?translateUI("Resume deletion"):translateUI("Permanently delete listed data");
-            this.$('purge-pause').hidden=!(this.busy&&this.operation==='purge');this.$('purge-pause').disabled=Boolean(this.purgeStop);
-            this.$('purge-stop').hidden=!active&&!recovery;this.$('purge-stop').disabled=this.busy;
+            if(this.$('purge-preview'))this.$('purge-preview').disabled=this.busy||active;
+            if(this.$('purge-confirm'))this.$('purge-confirm').hidden=!preview;
+            for(const id of ['purge-phrase','purge-ack'])setDisabled(id,this.busy);
+            if(this.$('purge-start'))this.$('purge-start').hidden=!preview&&!active;
+            if(this.$('purge-start'))this.$('purge-start').disabled=this.busy||!state||(preview&&(this.$('purge-phrase')?.value!=='DELETE ALL JREVIEWS'||!this.$('purge-ack')?.checked))||(active&&this.ownSettings?.actor!==state.actor);
+            if(this.$('purge-start'))this.$('purge-start').textContent=active?translateUI("Resume deletion"):translateUI("Permanently delete listed data");
+            if(this.$('purge-pause')){this.$('purge-pause').hidden=!(this.busy&&this.operation==='purge');this.$('purge-pause').disabled=Boolean(this.purgeStop);}
+            if(this.$('purge-stop')){this.$('purge-stop').hidden=!active&&!recovery;this.$('purge-stop').disabled=this.busy;}
             const counts=state?.counts;
-            this.$('purge-summary').textContent=counts?translateUI("Listings: {0} · Reviews: {1} · Media: {2} · Import jobs: {3}",counts.listings,counts.reviews,counts.media,counts.jobs):'';
+            if(this.$('purge-summary'))this.$('purge-summary').textContent=counts?translateUI("Listings: {0} · Reviews: {1} · Media: {2} · Import jobs: {3}",counts.listings,counts.reviews,counts.media,counts.jobs):'';
             const total=(counts?.listings||0)+(counts?.jobs||0),done=(state?.done||0)+(state?.jobs_done||0),percent=total?Math.min(100,Math.floor(done/total*100)):100;
-            const bar=this.$('purge-progress');bar.hidden=!state||preview;bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow',String(percent));this.$('purge-fill').style.width=percent+'%';
+            const bar=this.$('purge-progress');
+            if(bar){
+                bar.hidden=!state||preview;bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow',String(percent));if(bar.style?.setProperty)bar.style.setProperty('--lb-pct',percent+'%');else if(bar.style)bar.style['--lb-pct']=percent+'%';
+                bar.setAttribute('aria-valuetext',percent+'%');
+            }
+            const fill=this.$('purge-fill');if(fill?.style)fill.style.width=percent+'%';
+            if(this.$('purge-stats'))this.$('purge-stats').hidden=!state||preview;
+            if(this.$('purge-percent'))this.$('purge-percent').textContent=percent+'%';
+            if(this.$('purge-eta'))this.$('purge-eta').textContent=this.remainingTime('purge:'+state?.token,done,total,active&&this.busy&&this.operation==='purge'&&!this.purgeStop);
             let result=state&&!preview?translateUI("Listings deleted: {0} / {1}. Jobs cleared: {2} / {3}.",state.done||0,counts?.listings||0,state.jobs_done||0,counts?.jobs||0):'';
             if(state?.phase==='complete')result+=' '+translateUI("Cleanup complete.");
             if(state?.phase==='stopped')result+=' '+translateUI("Cleanup stopped. Deleted data has not been restored.");
             if(state?.error)result+=' '+state.error;
-            this.$('purge-result').textContent=result;
+            if(this.$('purge-result'))this.$('purge-result').textContent=result;
+            this.renderStorageCurrent();this.renderStoragePreview();
+            if(this.storageSetup){this.renderSetupProgress();}
+            else{this.renderSaveButton();}
+            this.updateSettingsDirtyUI();
         }
         async setLogLevel(){
             const level=this.$('log-level').value;
@@ -387,6 +824,7 @@
             await this.task(async()=>{
                 this.settingsFeedback('');
                 if(this.purgeState.phase==='preview'){const data=await this.api('purgebegin',{purge_token:this.purgeState.token,confirmation:this.$('purge-phrase').value,acknowledge:this.$('purge-ack').checked});this.purgeState=data.purge;this.job=null;this.rows=[];this.samples=[];this.dirty=false;this.renderJob();}
+                this.renderOwnSettings();
                 while(this.purgeState.phase==='running'&&!this.purgeStop){const data=await this.api('purgebatch',{purge_token:this.purgeState.token});this.purgeState=data.purge;this.renderOwnSettings();if(this.purgeState.error)throw new Error(this.purgeState.error);}
                 if(this.purgeState.phase==='complete'){this.job=null;this.rows=[];this.samples=[];this.dirty=false;this.renderJob();await this.loadCatalog();this.settingsFeedback(translateUI("Cleanup complete."));}
             },'purge');
@@ -1122,7 +1560,20 @@
                 }finally{this.uploadController=null;this.uploadTicket=null;}
             },'upload');
         }
+        renderRetentionNotice(){
+            const panel=this.$('retention-actions'),job=this.job;if(!panel)return;
+            const visible=Boolean(job&&['finished','finished_errors'].includes(job.status)&&!job.cleanup_finalized&&(job.retention_expires||job.retention_saved));
+            panel.hidden=!visible;if(!visible)return;
+            const seconds=Math.max(0,Number(job.retention_expires)-Math.floor(Date.now()/1000));
+            const hours=Math.floor(seconds/3600),minutes=Math.ceil((seconds%3600)/60);
+            this.$('retention-notice').textContent=job.retention_blocked?translateUI('Cleanup is paused while incomplete writes need recovery.'):job.retention_saved?translateUI("This job is saved until you remove it."):seconds?translateUI("Temporary import data will be cleaned up in approximately {0} h {1} min.",hours,minutes):translateUI("The retention period has ended. Cleanup is pending.");
+            this.$('quick-transfer').hidden=!job.transfer_available;
+            this.$('quick-transfer').disabled=this.busy||Boolean(this.dirty);
+            this.$('quick-rollback').hidden=!job.actions?.rollback;
+            this.$('quick-rollback').disabled=this.busy||Boolean(this.dirty);
+        }
         renderFinalCleanup(){
+            this.renderRetentionNotice();
             const cancel=this.$('cancel-upload');if(cancel){cancel.hidden=!(this.busy&&this.operation==='upload')&&!this.pendingCancellationToken;cancel.disabled=this.busy?(this.operation!=='upload'||Boolean(this.uploadCancelled)):false;}
             const panel=this.$('final-cleanup');if(!panel)return;
             panel.hidden=!this.job||(!['finished','finished_errors','cleaning'].includes(this.job.status)&&!(this.job.status==='validated'&&this.job.has_run))||Boolean(this.job.cleanup_finalized)||Boolean(this.busy&&this.operation!=='cleanup');
@@ -1137,7 +1588,18 @@
             this.$('final-clean').disabled=this.busy;
         }
         saveJobSelected(settings){return [true,1,'true','1'].includes(settings?.save_job);}
-        async resumeMinimalCleanup(){if(this.busy){global.setTimeout(()=>this.resumeMinimalCleanup(),100);return;}await this.task(async()=>{let cleanup;do{cleanup=(await this.api('finishcleanup',{job_id:this.job.id,keep_job:0,keep_rollback:0,remove_media:0,stop_unfinished:0})).cleanup;if(cleanup.errors?.length)throw Error(cleanup.errors.join(' '));}while(!cleanup.done);this.job=null;this.rows=[];this.samples=[];this.renderJob();},'cleanup');this.zeroCleanupPending=false;}
+        async resumeMinimalCleanup(){
+            if(this.busy){global.setTimeout(()=>this.resumeMinimalCleanup(),100);return;}
+            const id=this.job?.id;if(!id){this.zeroCleanupPending=false;return;}
+            try{await this.task(async()=>{
+                let cleanup;
+                do{
+                    cleanup=await this.api('finishcleanup',{job_id:id,keep_job:0,keep_rollback:0,remove_media:0,stop_unfinished:0});
+                    if(cleanup.errors?.length)throw Error(cleanup.errors.join(' '));
+                }while(!cleanup.done);
+                if(this.job?.id===id){this.job=null;this.rows=[];this.samples=[];this.renderJob();}
+            },'cleanup');}finally{this.zeroCleanupPending=false;}
+        }
         async finishCleanup(){
             if(!this.job||this.busy)return;
             const unfinished=this.job.status==='validated';

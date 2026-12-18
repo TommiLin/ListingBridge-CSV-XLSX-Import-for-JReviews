@@ -1,2 +1,2 @@
 <?xml version="1.0" encoding="utf-8"?>
-<extension type="component" method="upgrade"><name>com_rateworkimport</name><version>1.0.10</version><description>ListingBridge identity migration</description><scriptfile>script.php</scriptfile><administration><menu>ListingBridge migration</menu><files folder="admin"><filename>index.html</filename></files></administration></extension>
+<extension type="component" method="upgrade"><name>com_rateworkimport</name><version>1.0.11</version><description>ListingBridge identity migration</description><scriptfile>script.php</scriptfile><administration><menu>ListingBridge migration</menu><files folder="admin"><filename>index.html</filename></files></administration></extension>

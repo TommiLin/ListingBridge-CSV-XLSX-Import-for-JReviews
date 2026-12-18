@@ -220,14 +220,25 @@ class RowPlanner
         foreach (self::assignments($settings) as $target=>$index) {
             if (in_array($target,$settings['skip_fields'] ?? [],true)) { continue; }
             $value=$raw[(int)$index] ?? '';
-            if($target==='media_jr_logo'&&isset($settings['transfer_missing_media'])&&is_array($settings['transfer_missing_media'])){
-                $references=[];
-                try{$references=MediaPlanner::references((string)$value,$target);}catch(\Throwable $ignored){}
-                if($references&&count(array_filter($references,static fn($reference)=>!isset($settings['transfer_missing_media'][$reference])))===0)$value='';
+            if(!empty($settings['transfer_media_only']) && in_array($target,MediaPlanner::TARGETS,true)){
+                $value=self::bundledMediaValue((string)$value,$target,$settings['media_bundle_map']??[]);
+                // An unavailable image is absent, including when empty fields are displayed or cleared.
+                if($value===null)continue;
             }
             if ($includeEmpty || $value!=='' || (isset($settings['_include_clear']) && in_array($target,$settings['clear_fields'] ?? [],true))) { $result[$target]=$value; }
         }
         return $result;
+    }
+    /** Keep only references backed by files in the transfer archive. */
+    public static function bundledMediaValue(string $value,string $target,array $map): ?string
+    {
+        if(trim($value)==='' || !$map)return null;
+        try{$references=MediaPlanner::references($value,$target);}
+        catch(\RuntimeException $error){return null;}
+        $present=array_values(array_filter($references,static fn($reference)=>isset($map[$reference])));
+        if(!$present)return null;
+        if(str_starts_with(trim($value),'['))return json_encode($present,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
+        return implode("\n",$present);
     }
     /** A completed journal key whose article was deleted in Joomla no longer blocks a new import. */
     public static function staleKey(Database $db,array $record): bool

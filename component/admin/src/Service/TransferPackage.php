@@ -59,15 +59,16 @@ final class TransferPackage
             foreach($media as $image){if(!is_array($image)||!is_string($image['reference']??null)||$image['reference']===''||!is_string($image['filename']??null)||!is_int($image['bytes']??null)||$image['bytes']<1||$image['bytes']>ImageDownloader::MAX_BYTES||!is_string($image['sha256']??null)||!preg_match('/^[a-f0-9]{64}$/D',$image['sha256']))throw new \RuntimeException('Invalid transfer image metadata.');LocalImages::filename($image['filename']);if(isset($map[$image['reference']]))throw new \RuntimeException('Duplicate transfer image reference.');$map[$image['reference']]=$image['filename'];$expected[]='media/'.$image['filename'];$total+=$image['bytes'];}
             if($total>LocalImages::MAX_TOTAL||count(array_unique($expected))!==count($expected))throw new \RuntimeException('Transfer image limits or names are invalid.');
             $actual=[];for($i=0;$i<$zip->numFiles;$i++)$actual[]=$zip->getNameIndex($i);sort($actual);sort($expected);if($actual!==$expected)throw new \RuntimeException('Unexpected or duplicate transfer archive entries.');
-            if($media){$manifest['settings']['media_source']='upload';$manifest['settings']['media_upload_id']=$jobId;$manifest['settings']['media_folder']='';$manifest['settings']['media_bundle_map']=$map;}
-            $manifest['settings']['transfer_missing_media']=[];
-            foreach($manifest['media_warnings']??[] as $warning){
-                $reference=$warning['reference']??null;
-                if(is_string($reference)&&$reference!==''&&!isset($map[$reference]))$manifest['settings']['transfer_missing_media'][$reference]=true;
-            }
-            if($manifest['settings']['transfer_missing_media']&&!$map){
+            // Only the verified archive index can identify bundled media.
+            $manifest['settings']['media_bundle_map']=$map;
+            unset($manifest['settings']['transfer_missing_media'], $manifest['settings']['transfer_media_only']);
+            if($map){
+                $manifest['settings']['media_source']='upload';
+                $manifest['settings']['media_upload_id']=$jobId;
+                $manifest['settings']['media_folder']='';
+            } else {
                 $manifest['settings']['media_source']='url';
-                unset($manifest['settings']['media_upload_id'],$manifest['settings']['media_folder'],$manifest['settings']['media_bundle_map']);
+                unset($manifest['settings']['media_upload_id'],$manifest['settings']['media_folder']);
             }
             $entry='source.'.$manifest['format'];
             $info=$zip->statName($entry);
@@ -75,6 +76,8 @@ final class TransferPackage
                 throw new \RuntimeException('Transfer source must be a non-empty CSV or XLSX up to 50 MiB.');
             }
             $settings=$checkSettings($manifest);
+            $settings['transfer_media_only']=true;
+            $settings['media_bundle_map']=$map;
             $path=PrivateFiles::path($jobId,$manifest['format']);
             $in=$zip->getStream($entry);
             if(!$in)throw new \RuntimeException('Could not read the transfer source.');

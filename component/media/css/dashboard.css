@@ -10,7 +10,7 @@ html[data-color-scheme="dark"] .lb-import,html:not([data-color-scheme])[data-bs-
 
 .lb-import #lb-results pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;background:var(--lb-soft);padding:8px;font-size:12px}.lb-import #lb-results details{margin:5px 0}.lb-import #lb-mapping .lb-checkbox{margin:0;min-width:110px}
 
-.lb-import .lb-results-panel>summary{margin-bottom:0;list-style:none}.lb-import .lb-results-panel>summary::-webkit-details-marker{display:none}.lb-import .lb-results-panel>summary::before{content:"▸";color:var(--lb-accent);font-size:18px}.lb-import .lb-results-panel[open]>summary{margin-bottom:18px}.lb-import .lb-results-panel[open]>summary::before{content:"▾"}
+.lb-import .lb-results-panel>summary{margin-bottom:0;list-style:none}.lb-import .lb-results-panel>summary::-webkit-details-marker{display:none}.lb-import .lb-results-panel>summary::before{content:"\25B8";color:var(--lb-accent);font-size:18px}.lb-import .lb-results-panel[open]>summary{margin-bottom:18px}.lb-import .lb-results-panel[open]>summary::before{content:"\25BE"}
 
 .lb-import .lb-prepare-inline{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.lb-import .lb-file-actions{align-items:end}.lb-import .lb-file-actions label{min-width:200px}.lb-import .lb-file-status{margin-top:16px;padding-top:14px;border-top:1px solid var(--lb-border)}
 
@@ -277,12 +277,12 @@ html[data-color-scheme="dark"] .lb-import,html:not([data-color-scheme])[data-bs-
 .lb-import .lb-sheet-file{flex-basis:100%;max-width:100%;width:100%}.lb-import #lb-sheet{min-width:170px;max-width:100%}.lb-import .lb-prepare-inline{width:100%}}
 
 .lb-import details.lb-workspace-menu{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;min-height:0;border-radius:0}
-.lb-import .lb-workspace-menu>summary{list-style:none;padding:7px 11px;line-height:18px;white-space:nowrap;cursor:pointer}.lb-import .lb-workspace-menu>summary::marker{content:''}.lb-import .lb-workspace-menu>summary::-webkit-details-marker{display:none}.lb-import .lb-workspace-menu>summary::before{content:'▸';display:inline-block;margin-right:6px}.lb-import .lb-workspace-menu[open]>summary::before{transform:rotate(90deg)}
+.lb-import .lb-workspace-menu>summary{list-style:none;padding:7px 11px;line-height:18px;white-space:nowrap;cursor:pointer}.lb-import .lb-workspace-menu>summary::marker{content:''}.lb-import .lb-workspace-menu>summary::-webkit-details-marker{display:none}.lb-import .lb-workspace-menu>summary::before{content:'\25B8';display:inline-block;margin-right:6px}.lb-import .lb-workspace-menu[open]>summary::before{transform:rotate(90deg)}
 .lb-import .lb-log-warning{padding:9px 11px;border:1px solid var(--lb-error-border);border-radius:6px;background:var(--lb-error-bg);color:var(--lb-error-text);font-size:12px;margin:8px 0;line-height:1.5;font-weight:600}
 
 /* Keep import actions visible and secondary job operations in a compact disclosure. */
 .lb-import details.lb-action-menu{position:relative;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
-.lb-import .lb-action-menu>summary{list-style:none;cursor:pointer;white-space:nowrap}.lb-import .lb-action-menu>summary::-webkit-details-marker{display:none}.lb-import .lb-action-menu>summary::after{content:' ▾'}
+.lb-import .lb-action-menu>summary{list-style:none;cursor:pointer;white-space:nowrap}.lb-import .lb-action-menu>summary::-webkit-details-marker{display:none}.lb-import .lb-action-menu>summary::after{content:' \25BE'}
 .lb-import .lb-action-menu-body{position:absolute;z-index:30;top:calc(100% + 6px);left:0;min-width:260px;max-width:min(360px,85vw);padding:6px;background:var(--lb-surface);border:1px solid var(--lb-border);border-radius:8px;box-shadow:0 8px 24px #0003}
 .lb-import .lb-action-menu-body .lb-actions,.lb-import #lb-secondary-actions{display:flex;flex-direction:column;align-items:stretch;gap:3px}
 .lb-import .lb-action-menu-body .lb-button{width:100%;text-align:left;justify-content:flex-start;border:0;background:transparent;box-shadow:none;white-space:normal}
@@ -397,3 +397,145 @@ html[data-color-scheme="dark"] .lb-import,html:not([data-color-scheme])[data-bs-
 .lb-import .lb-settings-section details{margin-top:5px}
 .lb-import .lb-settings-section label{margin-top:0}
 .lb-import .lb-settings-subheading{margin:10px 0 4px;padding-top:8px;border-top:1px solid rgba(128,128,128,.3);font-size:13px}
+
+
+/* Keep the estimate beside the percentage without covering the progress fill. */
+.lb-operation-stats{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.lb-operation-stats #lb-next-step-eta{font-weight:500;font-size:12px}
+.lb-import .lb-danger-progress{height:10px;margin:10px 0 4px;background:var(--lb-hover);border:1px solid var(--lb-error-border);border-radius:8px;overflow:hidden}
+.lb-purge-stats{display:flex;justify-content:space-between;gap:8px;color:var(--lb-muted);font-size:12px;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.lb-operation-stats{gap:4px;flex-direction:column;align-items:flex-end}}
+
+
+.lb-retention-actions{border-top:1px solid var(--lb-border);padding-top:6px;margin-top:8px}.lb-retention-actions .lb-help{margin:4px 0 8px}
+
+/* Purge progress: the fill is a gradient on the track itself, so no theme rule for progress/span can hide it. */
+@property --lb-pct{syntax:'<percentage>';inherits:false;initial-value:0%}
+.lb-import #lb-purge-progress.lb-danger-progress{display:block;box-sizing:border-box;width:100%;height:12px;margin:10px 0 4px;padding:0;border:1px solid var(--lb-error-border,#b45450);border-radius:8px;overflow:hidden;--lb-pct:0%;background-color:var(--lb-hover,#394653);background-image:linear-gradient(90deg,var(--lb-error-text,#ec7770) var(--lb-pct),transparent var(--lb-pct))!important;transition:--lb-pct .25s ease}
+.lb-import #lb-purge-progress.lb-danger-progress[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.lb-import #lb-purge-progress.lb-danger-progress{transition:none}}
+
+/* Storage setup: three labelled groups, one row layout, hidden options instead of disabled clutter. */
+.lb-import .lb-ss-group{min-width:0;margin:0 0 10px;padding:8px 12px 10px;border:1px solid var(--lb-border);border-radius:8px}
+.lb-import .lb-ss-group>legend{float:none;width:auto;margin:0;padding:0 6px;font-size:12px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;color:var(--lb-muted)}
+.lb-import .lb-ss-row{display:grid;grid-template-columns:minmax(140px,210px) minmax(0,1fr);align-items:center;gap:4px 12px;margin:6px 0}
+.lb-import .lb-ss-row[hidden],.lb-import .lb-ss-extended[hidden],.lb-import .lb-req[hidden]{display:none!important}
+.lb-import .lb-ss-row select,.lb-import .lb-ss-row input[type=text]{box-sizing:border-box;width:100%;max-width:none;min-width:0;margin:0}
+.lb-import .lb-ss-row .lb-req__label{padding:0}
+.lb-import .lb-ss-extended{margin:4px 0 6px;padding-left:12px;border-left:2px solid var(--lb-border)}
+.lb-import .lb-ss-status{margin:4px 0 6px;padding:5px 8px;border-radius:6px;background:var(--lb-hover);font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere;word-break:break-all}
+.lb-import .lb-ss-status:empty{display:none}
+.lb-import .lb-ss .lb-checkbox{display:flex;align-items:flex-start;gap:8px;margin:6px 0}
+.lb-import .lb-ss .lb-checkbox input{flex:none;margin-top:3px}
+.lb-import .lb-ss .lb-help{margin:2px 0 6px;font-size:12px}
+.lb-import .lb-ss-actions{position:sticky;bottom:0;z-index:2;padding:8px 0 2px;background:var(--lb-surface);border-top:1px solid var(--lb-border)}
+.lb-import .lb-ss-actions .lb-help:empty{display:none}
+@media(max-width:600px){.lb-import .lb-ss-row{grid-template-columns:minmax(0,1fr)}}
+
+
+/* Five-tab settings dialog: explicit Save bar, retention cards, compact storage state and distinct immediate actions. */
+.lb-import .lb-settings-dialog{box-sizing:border-box;width:min(760px,calc(100vw - 28px));max-height:88vh;margin:auto;padding:0;overflow:hidden;border:1px solid var(--lb-border);border-radius:12px;background:var(--lb-surface);color:var(--lb-text);box-shadow:0 16px 70px #0005;font:inherit}
+.lb-settings-dialog[open]{display:flex;flex-direction:column}
+.lb-import .lb-settings-heading{display:flex;align-items:center;gap:10px;flex:none;padding:12px 18px;background:var(--lb-surface);border-bottom:1px solid var(--lb-border)}
+.lb-import .lb-settings-heading h2{margin:0;min-width:0;font-size:18px;font-weight:650;line-height:1.3;overflow-wrap:anywhere}
+.lb-import .lb-settings-heading #lb-settings-close{flex:none;margin-left:auto;width:40px;height:40px;min-width:40px;min-height:40px;padding:0;font-size:22px;line-height:1;border-radius:8px}
+.lb-import .lb-dirty-indicator{display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;padding:3px 9px;border:1px solid var(--lb-warning-border);border-radius:99px;background:var(--lb-warning-bg);color:var(--lb-warning-text);font-size:12px;font-weight:650;line-height:1.35;white-space:normal}
+.lb-import .lb-dirty-indicator::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:currentColor}
+.lb-settings-tabs{display:flex;flex:none;gap:4px;padding:6px 12px 0;overflow-x:auto;border-bottom:1px solid var(--lb-border);background:var(--lb-soft);scrollbar-width:thin}
+.lb-settings-tabs button{position:relative;flex:0 0 auto;min-height:42px;padding:8px 12px;border:0;border-bottom:3px solid transparent;border-radius:7px 7px 0 0;background:transparent;color:var(--lb-muted);font:inherit;font-size:13px;line-height:1.25;cursor:pointer;white-space:nowrap}
+.lb-settings-tabs button:hover{background:var(--lb-hover);color:var(--lb-text)}
+.lb-settings-tabs button[aria-selected=true]{background:var(--lb-surface);color:var(--lb-accent);border-bottom-color:var(--lb-accent);font-weight:700}
+.lb-settings-tabs button[data-dirty=true]::after{content:"";display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;background:var(--lb-warning-text);vertical-align:1px}
+.lb-settings-tabs button:focus-visible{outline:2px solid var(--lb-focus);outline-offset:-3px}
+.lb-settings-body{flex:1 1 auto;min-height:0;overflow:auto;padding:10px 18px 14px;overscroll-behavior:contain}
+.lb-settings-footer{display:flex;flex:none;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;padding:10px 18px;border-top:1px solid var(--lb-border);background:var(--lb-soft)}
+.lb-settings-footer-status{display:flex;flex:1 1 180px;align-items:center;gap:8px 10px;flex-wrap:wrap;min-width:0;min-height:24px}
+.lb-settings-footer-status p{margin:0}
+.lb-saved-status{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border:1px solid var(--lb-success-border);border-radius:99px;background:var(--lb-success-bg);color:var(--lb-success-text);font-size:12px;font-weight:650;line-height:1.35}
+.lb-saved-status::before{content:"\2713";font-weight:700}
+.lb-settings-footer-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-left:auto}
+.lb-settings-footer-actions .lb-button{min-height:40px;padding:8px 16px}
+.lb-import .lb-settings-footer-actions .lb-button.lb-primary{min-width:140px}
+.lb-import .lb-settings-feedback{margin:0 0 10px;padding:9px 11px;border:1px solid var(--lb-accent-border);border-radius:7px;background:var(--lb-accent-bg);color:var(--lb-text);font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.lb-import .lb-settings-feedback[data-error=true]{border-color:var(--lb-error-border);background:var(--lb-error-bg);color:var(--lb-error-text)}
+.lb-import #lb-settings-feedback:focus-visible,.lb-import #lb-setup-required:focus-visible{outline:2px solid var(--lb-focus);outline-offset:1px}
+.lb-import #lb-setup-required{margin:0 0 10px;padding:10px 12px;border:1px solid var(--lb-warning-border);border-radius:7px;background:var(--lb-warning-bg);color:var(--lb-warning-text);font-weight:600;line-height:1.45;overflow-wrap:anywhere}
+.lb-import .lb-settings-section{padding:4px 0 8px}
+.lb-import .lb-settings-section>h3{margin:2px 0 8px;font-size:15px;font-weight:650;line-height:1.35}
+.lb-import .lb-settings-section label{font-size:12.5px}
+.lb-import .lb-settings-section select,.lb-import .lb-settings-section input[type=text],.lb-import .lb-settings-section input[type=number]{box-sizing:border-box;min-height:40px}
+.lb-import .lb-settings-section #lb-storage-mode{width:100%;max-width:100%;min-width:0}
+.lb-import .lb-settings-section .lb-checkbox{min-height:36px;align-items:center;gap:8px;line-height:1.4}
+.lb-import .lb-settings-section .lb-checkbox input[type=checkbox]{flex:none;width:18px;height:18px;margin:0}
+.lb-import #lb-log-immediate-note{padding:7px 9px;border:1px solid var(--lb-warning-border);border-radius:6px;background:var(--lb-warning-bg);color:var(--lb-warning-text);font-size:12px}
+.lb-import #lb-setup-toast{display:inline-flex;align-items:center;padding:2px 8px;border:1px solid var(--lb-success-border);border-radius:99px;background:var(--lb-success-bg);color:var(--lb-success-text);font-size:12px;font-weight:650}
+
+/* Storage tab: compact current-state card and migration preview. */
+.lb-storage-current{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 12px;padding:10px 12px;border:1px solid var(--lb-accent-border);border-radius:9px;background:var(--lb-accent-bg);color:var(--lb-text);font-size:13px;line-height:1.45}
+.lb-storage-current[data-state=setup]{border-color:var(--lb-warning-border);background:var(--lb-warning-bg)}
+.lb-storage-current-label{flex:0 0 100%;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--lb-muted)}
+.lb-storage-current strong{font-weight:700}
+.lb-storage-current .lb-storage-path{min-width:0;color:var(--lb-muted);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;overflow-wrap:anywhere}
+.lb-storage-current-meta{margin-left:auto;color:var(--lb-muted);font-size:12px;white-space:normal}
+.lb-storage-preview{margin:0 0 10px;padding:9px 11px;border:1px dashed var(--lb-accent-border);border-radius:8px;background:var(--lb-soft);color:var(--lb-text);font-size:12.5px;line-height:1.5;overflow-wrap:anywhere}
+
+/* Retention mode cards: every preference stays stored, only Extended shows its fields. */
+.lb-retention-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 10px}
+.lb-import .lb-retention-card{position:relative;display:flex;align-items:flex-start;gap:9px;min-width:0;min-height:76px;margin:0;padding:11px 12px;border:1px solid var(--lb-control-border);border-radius:9px;background:var(--lb-surface);color:var(--lb-text);font-size:13px;font-weight:500;line-height:1.4;cursor:pointer;transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease}
+.lb-retention-card:hover{border-color:var(--lb-focus);background:var(--lb-soft)}
+.lb-retention-card:focus-within{outline:2px solid var(--lb-focus);outline-offset:2px}
+.lb-retention-card:has(input:checked),.lb-retention-card--selected{border-color:var(--lb-accent);background:var(--lb-accent-bg);box-shadow:0 0 0 2px var(--lb-accent-border)}
+.lb-import .lb-retention-card input[type=radio]{-webkit-appearance:radio;appearance:auto;display:inline-block;flex:none;box-sizing:border-box;width:20px;height:20px;min-width:20px;min-height:20px;max-width:20px;margin:1px 0 0;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:none;accent-color:var(--lb-accent);cursor:pointer;font-size:inherit;vertical-align:middle}
+.lb-import .lb-retention-card input[type=radio]:focus{outline:none}
+.lb-import .lb-retention-card input[type=radio]:disabled{cursor:default}
+.lb-retention-card-body{display:flex;flex-direction:column;gap:4px;min-width:0}
+.lb-retention-card-body strong{font-size:13px;font-weight:650;line-height:1.35}
+.lb-retention-card-body small{color:var(--lb-muted);font-size:12px;line-height:1.45}
+.lb-retention-card:has(input:disabled){opacity:.6;cursor:default}
+.lb-import .lb-ss-extended{margin:8px 0 6px;padding:2px 0 2px 12px;border-left:2px solid var(--lb-accent-border)}
+.lb-import #lb-retention-prefs-note{margin:0 0 6px;font-size:12px}
+
+/* Immediate actions are visually and semantically separate from saved settings. */
+.lb-import .lb-immediate-group{margin:12px 0 0;padding:8px 12px 11px;border:1px dashed var(--lb-warning-border);border-radius:9px;background:var(--lb-soft);background:color-mix(in srgb,var(--lb-warning-bg) 55%,var(--lb-surface))}
+.lb-import .lb-immediate-group>legend{padding:1px 9px;border:1px solid var(--lb-warning-border);border-radius:99px;background:var(--lb-warning-bg);color:var(--lb-warning-text);font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.lb-immediate-bar{display:flex;flex-wrap:wrap;align-items:center;gap:5px 9px;margin:0 0 7px}
+.lb-immediate-badge{display:inline-flex;flex:none;align-items:center;gap:5px;padding:2px 8px;border:1px solid var(--lb-warning-border);border-radius:99px;background:var(--lb-warning-bg);color:var(--lb-warning-text);font-size:11px;font-weight:700;line-height:1.4;letter-spacing:.02em;white-space:nowrap}
+.lb-immediate-badge::before{content:"\26A1";font-size:11px}
+.lb-immediate-bar .lb-help{flex:1 1 200px;margin:0;font-size:12px}
+.lb-immediate-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.lb-import .lb-immediate-button{min-height:40px;padding:7px 12px;border-color:var(--lb-warning-border);background:var(--lb-surface);color:var(--lb-text)}
+.lb-import .lb-immediate-button:hover:not(:disabled){border-color:var(--lb-warning-text);background:var(--lb-warning-bg)}
+.lb-import .lb-immediate-button.lb-destructive{border-color:var(--lb-error-border);background:var(--lb-error-bg);color:var(--lb-error-text)}
+
+@media(max-width:640px){
+  .lb-import .lb-settings-dialog{width:calc(100vw - 16px);max-height:92vh;padding:0}
+  .lb-import .lb-settings-heading{padding:10px 12px}
+  .lb-import .lb-settings-heading h2{font-size:17px}
+  .lb-settings-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px 5px;padding:6px 8px 0;overflow:visible}
+  .lb-settings-tabs button{min-height:42px;padding:8px 7px;font-size:12px;white-space:normal;border:1px solid transparent;border-bottom:3px solid transparent}
+  .lb-settings-tabs button[aria-selected=true]{border-color:var(--lb-accent-border);border-bottom-color:var(--lb-accent)}
+  .lb-settings-tabs button[data-dirty=true]::after{margin-left:4px}
+  .lb-settings-body{padding:9px 12px 12px}
+  .lb-settings-footer{padding:9px 12px}
+  .lb-settings-footer-status{flex-basis:100%}
+  .lb-settings-footer-actions{width:100%;margin-left:0}
+  .lb-settings-footer-actions .lb-button{flex:1 1 auto}
+  .lb-retention-cards{grid-template-columns:1fr}
+  .lb-import .lb-ss-row{grid-template-columns:minmax(0,1fr)}
+  .lb-storage-current-meta{margin-left:0}
+  .lb-import .lb-settings-section .lb-checkbox{min-height:40px}
+  .lb-import .lb-settings-section select,.lb-import .lb-settings-section input[type=text],.lb-import .lb-settings-section input[type=number],.lb-import .lb-immediate-button,.lb-settings-footer-actions .lb-button{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+  .lb-retention-card,.lb-settings-tabs button,.lb-saved-status,.lb-import .lb-settings-section select,.lb-import .lb-settings-section input{transition:none!important;animation:none!important}
+}
+
+
+/* Component checkboxes: one custom box everywhere instead of native/focus frame; keyboard focus stays visible. */
+.lb-import .lb-checkbox input[type=checkbox]{-webkit-appearance:none;appearance:none;display:inline-grid;place-content:center;flex:none;box-sizing:border-box;width:20px;height:20px;min-width:20px;min-height:20px;max-width:20px;margin:0;padding:0;border:1.5px solid var(--lb-control-border);border-radius:5px;background-color:var(--lb-surface);background-position:center;background-repeat:no-repeat;background-size:13px 13px;cursor:pointer;transition:background-color .15s ease,border-color .15s ease}
+.lb-import .lb-checkbox input[type=checkbox]:hover:not(:disabled){border-color:var(--lb-focus)}
+.lb-import .lb-checkbox input[type=checkbox]:checked{border-color:var(--lb-primary);background-color:var(--lb-primary);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M3.2 8.4 6.5 11.6 12.8 4.6'/%3E%3C/svg%3E")}
+.lb-import .lb-checkbox input[type=checkbox]:focus{outline:none}
+.lb-import .lb-checkbox input[type=checkbox]:focus-visible{outline:2px solid var(--lb-focus);outline-offset:2px}
+.lb-import .lb-checkbox input[type=checkbox]:disabled{opacity:.55;cursor:default}
+@media(prefers-reduced-motion:reduce){.lb-import .lb-checkbox input[type=checkbox]{transition:none!important}}
