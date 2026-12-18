@@ -1,3 +1,19 @@
+# ListingBridge 1.0.12
+
+Fixes automatic rollback of freshly imported cards.
+
+- Joomla reorders the `ordering` column of sibling articles every time a new
+  article is saved in the same category. After a multi-row import the stored
+  post-import snapshot of each earlier card held its creation-time ordering, so
+  the rollback guard treated every untouched card as manually changed and stopped
+  with "The article or media changed after import".
+- Rollback now ignores Joomla-managed `ordering` together with hits, modified,
+  version and check-out fields. Untouched cards roll back normally; manual edits
+  to imported content such as the title still stop automatic rollback.
+- Added a regression test for Joomla ordering changes and manual-edit protection.
+
+Back up the database, storage and Joomla site secret before upgrading.
+
 # ListingBridge 1.0.11
 
 Reworked Settings and retention controls.
